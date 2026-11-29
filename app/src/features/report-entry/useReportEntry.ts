@@ -1,11 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { createSafetyApi } from "../safety/api";
 import { SafetyController } from "../safety/controller";
@@ -68,29 +62,31 @@ interface PartnerSheet {
   close: () => void;
 }
 
-function usePartnerSheet(
-  matchId: number,
-  token: string,
-  shown: RefObject<boolean>,
-): PartnerSheet {
+function usePartnerSheet(matchId: number, token: string): PartnerSheet {
   const [partnerId, setPartnerId] = useState("");
   const [visible, setVisible] = useState(false);
   const [failed, setFailed] = useState(false);
   const loading = useRef(false);
+  const latest = useRef(0);
+  // 닫거나 화면이 가려지면 진행 중인 조회를 버린다. 시트는 새 입력으로만 연다.
   const close = useCallback(() => {
+    latest.current += 1;
+    loading.current = false;
     setVisible(false);
     setFailed(false);
   }, []);
   const load = async (): Promise<void> => {
+    const request = ++latest.current;
     loading.current = true;
     try {
       const id = await fetchPartnerId(matchId, token);
+      if (request !== latest.current) return;
       setPartnerId(id);
-      if (shown.current) setVisible(true);
+      setVisible(true);
     } catch {
-      if (shown.current) setFailed(true);
+      if (request === latest.current) setFailed(true);
     } finally {
-      loading.current = false;
+      if (request === latest.current) loading.current = false;
     }
   };
   const show = (): void => {
@@ -111,15 +107,13 @@ export function useReportEntry({
     type: "PROFILE",
     id: null,
   });
-  const shownRef = useRef(false);
-  const sheet = usePartnerSheet(matchId, token, shownRef);
+  const sheet = usePartnerSheet(matchId, token);
   const { partnerId, visible, failed, show, close } = sheet;
   const hide = useCallback(() => {
     controller.invalidate();
     close();
   }, [controller, close]);
   const shown = useShown(hide);
-  shownRef.current = shown;
   const active = shown && partnerId !== "";
   controller.configure(accountId, token, matchId, partnerId, active);
 

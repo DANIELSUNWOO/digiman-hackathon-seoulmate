@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactElement } from "react";
 import { AlbumScreen } from "../../../src/features/album";
+import { ReportEntry } from "../../../src/features/report-entry";
 import { parseMatchId } from "../../../src/features/visits";
 import { useSession } from "../../../src/session";
 import { nextStep } from "../../../src/users";
@@ -20,16 +21,27 @@ export default function MatchAlbum(): ReactElement | null {
   if (matchId === null) return <Redirect href="/(tabs)" />;
 
   return (
-    <AlbumScreen
+    <ReportEntry
       key={matchId}
       matchId={matchId}
+      accountId={session.user.id}
+      token={session.access_token}
       lang={load.me.language}
-      isMate={load.me.role === "MATE"}
-      onBack={() =>
-        router.canGoBack() ? router.back() : router.replace("/(tabs)")
-      }
-      onHome={() => router.replace("/(tabs)")}
-      onOpenVisits={() => router.push(`/matches/${matchId}/visits`)}
-    />
+      onBlocked={() => router.replace("/(tabs)")}
+    >
+      {(onReport) => (
+        <AlbumScreen
+          matchId={matchId}
+          lang={load.me.language}
+          isMate={load.me.role === "MATE"}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace("/(tabs)")
+          }
+          onHome={() => router.replace("/(tabs)")}
+          onOpenVisits={() => router.push(`/matches/${matchId}/visits`)}
+          onReport={onReport}
+        />
+      )}
+    </ReportEntry>
   );
 }

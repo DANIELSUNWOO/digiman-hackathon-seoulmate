@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactElement } from "react";
+import { ReportEntry } from "../../../src/features/report-entry";
 import { parseMatchId, VisitListScreen } from "../../../src/features/visits";
 import { useSession } from "../../../src/session";
 import { nextStep } from "../../../src/users";
@@ -19,15 +20,26 @@ export default function Visits(): ReactElement | null {
   if (matchId === null) return <Redirect href="/(tabs)" />;
 
   return (
-    <VisitListScreen
-      // 다른 매칭으로 바뀌면 이전 목록을 남기지 않는다.
+    <ReportEntry
+      // 다른 매칭으로 바뀌면 이전 목록과 신고 대상을 남기지 않는다.
       key={matchId}
       matchId={matchId}
+      accountId={session.user.id}
+      token={session.access_token}
       lang={load.me.language}
-      canWrite={load.me.role === "MATE"}
-      onBack={() =>
-        router.canGoBack() ? router.back() : router.replace("/(tabs)")
-      }
-    />
+      onBlocked={() => router.replace("/(tabs)")}
+    >
+      {(onReport) => (
+        <VisitListScreen
+          matchId={matchId}
+          lang={load.me.language}
+          canWrite={load.me.role === "MATE"}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace("/(tabs)")
+          }
+          onReport={onReport}
+        />
+      )}
+    </ReportEntry>
   );
 }

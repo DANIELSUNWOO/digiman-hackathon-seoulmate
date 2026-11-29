@@ -9,7 +9,7 @@ import type { ReportTarget } from "./types";
 export interface ReportButtonProps {
   target: ReportTarget;
   lang: ViewerLang;
-  /** 신고 화면(클라 P)이 연결되기 전에는 없다. 그때는 버튼을 그리지 않는다. */
+  /** 없으면 버튼을 그리지 않는다. 실제 화면에서는 report-entry가 넘긴다. */
   onReport?: (target: ReportTarget) => void;
 }
 

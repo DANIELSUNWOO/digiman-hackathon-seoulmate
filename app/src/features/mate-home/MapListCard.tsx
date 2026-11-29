@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../../theme";
 import { useFontFamily } from "../../ui";
+import { ChatListButton } from "./ChatListButton";
 import { FlatCard } from "./FlatCard";
 import { PublishSteps } from "./PublishSteps";
 import { StatLine } from "./StatLine";
@@ -16,6 +17,7 @@ export interface MapListCardProps {
   onOpen: () => void;
   onAddSpot: () => void;
   onPickPreviews: () => void;
+  onOpenChats: () => void;
 }
 
 export function MapListCard({
@@ -23,6 +25,7 @@ export function MapListCard({
   onOpen,
   onAddSpot,
   onPickPreviews,
+  onOpenChats,
 }: MapListCardProps): ReactElement {
   return (
     // 카드 안에 버튼이 따로 있어 카드 전체를 누르게 하지 않는다.
@@ -37,6 +40,7 @@ export function MapListCard({
             onPickPreviews={onPickPreviews}
           />
         )}
+        <ChatListButton placement="card" onPress={onOpenChats} />
       </View>
     </FlatCard>
   );

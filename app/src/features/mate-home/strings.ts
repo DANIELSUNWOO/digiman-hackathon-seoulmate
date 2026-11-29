@@ -88,6 +88,7 @@ export const strings = {
   cancel: "취소",
   locked: "여행 중인 여행자가 있어 지도를 수정하거나 삭제할 수 없어요",
   spotEmpty: "아직 등록한 스팟이 없어요",
+  chatList: "대화 목록",
   addSpot: "스팟 추가",
   previewsTitle: "공개 스팟",
   previewsGuide:

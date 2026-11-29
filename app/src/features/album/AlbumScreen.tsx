@@ -16,7 +16,7 @@ export interface AlbumScreenProps {
   onHome: () => void;
   /** 요약 카드의 "자세히 보기" */
   onOpenVisits: () => void;
-  /** 신고 화면(클라 P)이 연결되기 전에는 없다. */
+  /** 없으면 신고 버튼을 그리지 않는다. */
   onReport?: (target: ReportTarget) => void;
 }
 

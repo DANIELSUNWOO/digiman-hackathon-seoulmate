@@ -1,5 +1,6 @@
 import { apiRequest } from "../../api";
 import { id, parseMatch } from "../chat/model";
+import { parseCompletionPhotos, type CompletionPhoto } from "./photoPreview";
 
 export type Request = (
   path: string,
@@ -22,6 +23,7 @@ export type Album = {
   title: string;
   coverUrl: string | null;
   photos: string[];
+  preview: CompletionPhoto[];
 };
 export function createCompletionApi(
   request: Request = (path, init, token) => apiRequest(path, init, token),
@@ -78,7 +80,14 @@ export function createCompletionApi(
         title: o.title,
         coverUrl: o.coverUrl as string | null,
         photos,
+        preview: parseCompletionPhotos(o.items),
       };
+    },
+    async visits(token: string, matchId: number, signal?: AbortSignal) {
+      if (!token.trim()) throw new Error("Token required");
+      return parseCompletionPhotos(
+        await get(`/matches/${id(matchId)}/visits`, token, signal),
+      );
     },
     async complete(token: string, matchId: number, signal?: AbortSignal) {
       const o = object(

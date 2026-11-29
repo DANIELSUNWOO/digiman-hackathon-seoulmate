@@ -5,13 +5,12 @@ import {
   Image,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { CalendarBlank, Check, FlagCheckered } from "phosphor-react-native";
+import { CalendarBlank, Check } from "phosphor-react-native";
 import {
   AppBar,
   BottomSheet,
@@ -50,6 +49,9 @@ import {
   type CompletionApi,
   type Detail,
 } from "./api";
+
+import { CompletionPhotoStack } from "./CompletionPhotoStack";
+import { useCompletionPhotos } from "./useCompletionPhotos";
 
 const defaultApi = createCompletionApi();
 
@@ -137,7 +139,15 @@ export function SessionCompletionScreen({
     needsCheck = useRef(false);
   const [detail, setDetail] = useState<Detail | null>(null),
     [album, setAlbum] = useState<Album | null>(null);
+  const visitPhotos = useCompletionPhotos(
+    api,
+    identity,
+    token,
+    matchId,
+    detail?.status === "ON_COURSE",
+  );
   const timelinePhotos = album?.photos.slice(0, 3) ?? [];
+  const [albumOptions, setAlbumOptions] = useState(false);
   const timelineGap = 4;
   const timelineMotion = 8;
   const timelineStationWidth = 52;
@@ -175,6 +185,7 @@ export function SessionCompletionScreen({
       setRetryReady(false);
       setEditRetry(null);
       setPreparing(false);
+      setAlbumOptions(false);
       const controller = new AbortController();
       const valid = () =>
         alive && live.current.active && live.current.identity === identity;
@@ -678,24 +689,50 @@ export function SessionCompletionScreen({
           onPress={() => setEditSheet(true)}
         />
       )}
+      {((detail?.status === "ON_COURSE" && (!error || retryReady)) ||
+        (album && detail?.status === "COMPLETED")) && (
+        <View style={styles.completedHero}>
+          <Text style={[styles.heroTitle, { fontFamily: bold }]}>
+            ソウルの旅、{"\n"}おつかれさまでした
+          </Text>
+          <Text style={[styles.heroDesc, { fontFamily: font }]}>
+            チェックインした写真とひとこと、メイトのコメントで1冊のアルバムを作ります。
+          </Text>
+          <CompletionPhotoStack
+            photos={album?.preview ?? visitPhotos.photos}
+            loading={!album && visitPhotos.loading}
+            failed={!album && visitPhotos.error}
+          />
+          {!album && visitPhotos.error && (
+            <View style={styles.photoRetry}>
+              <Label language="ja" variant="caption" tone="desc">
+                写真を読み込めませんでした。旅行の完了は続けられます。
+              </Label>
+              <Button
+                secondary
+                size="small"
+                language="ja"
+                label="写真を再読み込み"
+                onPress={visitPhotos.retry}
+              />
+            </View>
+          )}
+          <Notice language="ja">
+            {detail?.status === "ON_COURSE"
+              ? "完了するとマッチング枠が1つ戻ります。"
+              : "マッチング枠が1つ戻りました。"}
+          </Notice>
+        </View>
+      )}
       {detail?.status === "ON_COURSE" && (!error || retryReady) && (
-        <Card surface="muted" style={styles.onCourseCard}>
-          <View style={styles.heroCircle}>
-            <FlagCheckered size={26} color={theme.color.brandDeep} />
-          </View>
-          <Label variant="titleBig" language="ja">
-            この秘密の地図の旅を完了する
-          </Label>
-          <Label variant="desc" tone="desc" language="ja">
-            旅行を完了すると、マッチング枠が戻ります。
-          </Label>
+        <ScreenFooter>
           <Button
             language="ja"
-            label={retryReady ? "もう一度完了する" : "旅行を完了する"}
+            label={retryReady ? "もう一度完了する" : "アルバムを作る"}
             onPress={() => setSheet(true)}
             disabled={working || (needsCheck.current && !retryReady)}
           />
-        </Card>
+        </ScreenFooter>
       )}
 
       {detail &&
@@ -724,100 +761,8 @@ export function SessionCompletionScreen({
         </View>
       )}
 
-      {album && detail?.status === "COMPLETED" && (
-        <View style={styles.completedHero}>
-          <Text style={[styles.heroTitle, { fontFamily: bold }]}>
-            ソウルの旅、{"\n"}おつかれさまでした
-          </Text>
-          <Text style={[styles.heroDesc, { fontFamily: font }]}>
-            チェックインした写真とひとこと、メイトのコメントで1冊のアルバムを作ります。
-          </Text>
-          {album.photos.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.photoPreviewStrip}
-            >
-              {album.photos.slice(0, 4).map((uri, idx) => (
-                <Image
-                  key={`strip-${idx}-${uri}`}
-                  source={{ uri }}
-                  style={styles.stripPhoto}
-                  resizeMode="cover"
-                />
-              ))}
-            </ScrollView>
-          ) : null}
-          <Notice language="ja">マッチング枠が戻りました。</Notice>
-        </View>
-      )}
-
       {album && (
         <>
-          <Card surface="muted" style={styles.albumCard}>
-            <View style={styles.fieldGroup}>
-              <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { fontFamily: semibold }]}>
-                  アルバムのタイトル
-                </Text>
-                <Text style={[styles.counterText, { fontFamily: font }]}>
-                  {`${title.trim().length}/100`}
-                </Text>
-              </View>
-              <Input
-                language="ja"
-                value={title}
-                onChangeText={(value) => {
-                  draft.current.dirty = true;
-                  setTitle(value);
-                }}
-                maxLength={100}
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { fontFamily: semibold }]}>
-                表紙を選ぶ
-              </Text>
-              <View style={styles.coverGrid}>
-                {album.photos.map((url, index) => {
-                  const active = cover === url;
-                  return (
-                    <Pressable
-                      key={`${index}-${url}`}
-                      onPress={() => {
-                        draft.current.dirty = true;
-                        setCover(url);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={`表紙 ${index + 1}`}
-                      style={[
-                        styles.coverTile,
-                        active && styles.coverTileSelected,
-                      ]}
-                    >
-                      <Image
-                        source={{ uri: url }}
-                        style={styles.coverImage}
-                        resizeMode="cover"
-                      />
-                      {active ? (
-                        <View style={styles.coverCheckBadge}>
-                          <Check
-                            size={12}
-                            color={theme.color.surface}
-                            weight="bold"
-                          />
-                        </View>
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </Card>
-
           <ScreenFooter>
             <Button
               language="ja"
@@ -829,7 +774,88 @@ export function SessionCompletionScreen({
               onPress={() => void openAlbum()}
               disabled={working || needsCheck.current}
             />
+            <Button
+              secondary
+              size="small"
+              language="ja"
+              label="タイトルと表紙を編集"
+              onPress={() => setAlbumOptions(true)}
+              disabled={working || needsCheck.current}
+            />
           </ScreenFooter>
+          <BottomSheet
+            visible={albumOptions}
+            onClose={() => setAlbumOptions(false)}
+          >
+            <Card surface="muted" style={styles.albumCard}>
+              <View style={styles.fieldGroup}>
+                <View style={styles.fieldHeaderRow}>
+                  <Text style={[styles.fieldLabel, { fontFamily: semibold }]}>
+                    アルバムのタイトル
+                  </Text>
+                  <Text style={[styles.counterText, { fontFamily: font }]}>
+                    {`${title.trim().length}/100`}
+                  </Text>
+                </View>
+                <Input
+                  language="ja"
+                  value={title}
+                  onChangeText={(value) => {
+                    draft.current.dirty = true;
+                    setTitle(value);
+                  }}
+                  maxLength={100}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.fieldLabel, { fontFamily: semibold }]}>
+                  表紙を選ぶ
+                </Text>
+                <View style={styles.coverGrid}>
+                  {album.photos.map((url, index) => {
+                    const active = cover === url;
+                    return (
+                      <Pressable
+                        key={`${index}-${url}`}
+                        onPress={() => {
+                          draft.current.dirty = true;
+                          setCover(url);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={`表紙 ${index + 1}`}
+                        style={[
+                          styles.coverTile,
+                          active && styles.coverTileSelected,
+                        ]}
+                      >
+                        <Image
+                          source={{ uri: url }}
+                          style={styles.coverImage}
+                          resizeMode="cover"
+                        />
+                        {active ? (
+                          <View style={styles.coverCheckBadge}>
+                            <Check
+                              size={12}
+                              color={theme.color.surface}
+                              weight="bold"
+                            />
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </Card>
+            <Button
+              language="ja"
+              label="設定を完了"
+              onPress={() => setAlbumOptions(false)}
+            />
+          </BottomSheet>
         </>
       )}
 
@@ -1066,8 +1092,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   completedHero: {
-    gap: theme.space.md,
+    gap: 12,
+    marginTop: 20,
   },
+  photoRetry: { gap: 8 },
   heroTitle: {
     ...theme.typography.titleBig,
     color: theme.color.labelNormal,

@@ -247,10 +247,9 @@ export default function Browse() {
       </View>
       {(chipAreas.length > 0 ||
         (filters.areaTagId !== undefined &&
-          (stale ||
-            !markers.some(
-              (marker) => marker.id === String(filters.areaTagId),
-            )))) && (
+          !markers.some(
+            (marker) => marker.id === String(filters.areaTagId),
+          ))) && (
         <View style={s.areaSection}>
           <ScrollView
             horizontal
@@ -270,55 +269,68 @@ export default function Browse() {
                 </Text>
               </Pressable>
             )}
-            {!stale &&
-              chipAreas.map((area) => {
-                const selected = filters.areaTagId === area.tagId;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={area.tagId}
-                    onPress={() => toggleArea(String(area.tagId))}
-                    style={[s.areaChip, selected && s.areaChipSelected]}
+            {chipAreas.map((area) => {
+              const selected = filters.areaTagId === area.tagId;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  key={area.tagId}
+                  onPress={() => toggleArea(String(area.tagId))}
+                  style={[s.areaChip, selected && s.areaChipSelected]}
+                >
+                  <Text
+                    style={[
+                      s.areaChipText,
+                      { fontFamily: selected ? semiboldFont : mediumFont },
+                      selected && s.areaChipTextSelected,
+                    ]}
+                  >
+                    {area.name}
+                  </Text>
+                  <View
+                    style={[
+                      s.areaCountBadge,
+                      selected && s.areaCountBadgeSelected,
+                    ]}
                   >
                     <Text
                       style={[
-                        s.areaChipText,
-                        { fontFamily: selected ? semiboldFont : mediumFont },
-                        selected && s.areaChipTextSelected,
+                        s.areaCountText,
+                        { fontFamily: boldFont },
+                        selected && s.areaCountTextSelected,
                       ]}
                     >
-                      {area.name}
+                      {area.mapCount}
                     </Text>
-                    <View
-                      style={[
-                        s.areaCountBadge,
-                        selected && s.areaCountBadgeSelected,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          s.areaCountText,
-                          { fontFamily: boldFont },
-                          selected && s.areaCountTextSelected,
-                        ]}
-                      >
-                        {area.mapCount}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
+                  </View>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </View>
       )}
 
-      <View style={s.filterBar}>
-        <Text style={[s.resultCountText, { fontFamily: regularFont }]}>
-          {result && !stale && !updating
-            ? `${selectedAreaName ? `${selectedAreaName} ` : ""}${result.totalCount}件`
-            : ""}
-        </Text>
+      <View testID="browse-filter-bar" style={s.filterBar}>
+        <View style={s.resultCountColumn}>
+          <Text
+            numberOfLines={1}
+            style={[s.resultCountText, { fontFamily: regularFont }]}
+          >
+            {result
+              ? `${result.areas.find((area) => area.tagId === state.resultFilters?.areaTagId)?.name ?? ""} ${result.totalCount}件`.trim()
+              : ""}
+          </Text>
+        </View>
+        {updating && result && (
+          <Text
+            accessibilityLiveRegion="polite"
+            numberOfLines={1}
+            style={[s.refreshingHint, { fontFamily: mediumFont }]}
+          >
+            更新中です
+          </Text>
+        )}
         <View style={s.filterButtonsRow}>
           <Pressable
             accessibilityRole="button"
@@ -329,6 +341,7 @@ export default function Browse() {
             style={[s.filterChip, pinFiltered && s.filterChipActive]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 s.filterChipText,
                 { fontFamily: pinFiltered ? semiboldFont : mediumFont },
@@ -353,6 +366,7 @@ export default function Browse() {
             style={[s.filterChip, !!filters.sort && s.filterChipActive]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 s.filterChipText,
                 { fontFamily: filters.sort ? semiboldFont : mediumFont },
@@ -374,15 +388,6 @@ export default function Browse() {
       {(state.loading || !sameAccount) && !result && (
         <LoadingSkeleton label="秘密の地図を読み込み中" />
       )}
-
-      {updating && result && (
-        <View style={s.statusBanner}>
-          <Text style={[s.statusBannerText, { fontFamily: mediumFont }]}>
-            前の結果を表示しています。更新中です。
-          </Text>
-        </View>
-      )}
-
       {stale && !state.loading && (
         <ErrorNotice language="ja">
           更新できませんでした。前の条件の結果を表示しています。
@@ -453,7 +458,7 @@ export default function Browse() {
         </Card>
       )}
 
-      <View style={s.cardsList}>
+      <View testID="browse-cards" style={s.cardsList}>
         {result?.items.map((item) => {
           const mateName = item.mate.nickname?.trim() || "メイト";
           return (
@@ -806,6 +811,20 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
+  resultCountColumn: {
+    flex: 1,
+    minWidth: 0,
+    height: 32,
+    justifyContent: "center",
+  },
+  refreshingHint: {
+    position: "absolute",
+    left: 0,
+    bottom: -12,
+    fontSize: 10,
+    lineHeight: 12,
+    color: theme.color.brandDeep,
+  },
   resultCountText: {
     fontSize: 13,
     lineHeight: 18,
@@ -813,11 +832,14 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   filterButtonsRow: {
+    maxWidth: "76%",
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
   filterChip: {
+    flexShrink: 1,
     height: 32,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.color.grey100,
@@ -830,6 +852,7 @@ const s = StyleSheet.create({
     backgroundColor: theme.color.brandDeep,
   },
   filterChipText: {
+    flexShrink: 1,
     fontSize: 13,
     lineHeight: 18,
     color: theme.color.labelAlt,

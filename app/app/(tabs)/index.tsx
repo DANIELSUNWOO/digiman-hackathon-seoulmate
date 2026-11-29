@@ -22,6 +22,9 @@ export default function Home() {
             onPress={() => navigate(() => router.push("/notifications"))}
           />
         }
+        onOpenTraveler={(matchId) =>
+          router.push(`/matches/${matchId}/traveler`)
+        }
         onOpenVisits={(matchId) => router.push(`/matches/${matchId}/visits`)}
         onOpenAlbum={(matchId) => router.push(`/matches/${matchId}/album`)}
       />

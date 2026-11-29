@@ -1,11 +1,9 @@
 // M-23 / F-UI-17 방문 기록 목록과 리액션·댓글.
-import { DotsThreeVertical } from "phosphor-react-native";
 import type { ReactElement } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
   View,
 } from "react-native";
@@ -31,8 +29,6 @@ export interface VisitListScreenProps {
   myPhotoUrl?: string | null;
   onBack: () => void;
   onReport?: (target: ReportTarget) => void;
-  /** 주면 앱바에 점 3개 메뉴를 둔다. */
-  onMenu?: () => void;
 }
 
 export function VisitListScreen({
@@ -43,7 +39,6 @@ export function VisitListScreen({
   myPhotoUrl = null,
   onBack,
   onReport,
-  onMenu,
 }: VisitListScreenProps): ReactElement {
   const { state, retry, write, updateVisit } = useVisits(api, matchId);
   const actions = useVisitActions(api, write, updateVisit);
@@ -64,7 +59,6 @@ export function VisitListScreen({
           language={lang}
           backLabel={text.back}
           onBack={onBack}
-          right={onMenu && <MenuButton label={text.menu} onPress={onMenu} />}
         />
         <VisitBody
           state={state}
@@ -78,28 +72,6 @@ export function VisitListScreen({
         />
       </Screen>
     </KeyboardAvoidingView>
-  );
-}
-
-interface MenuButtonProps {
-  label: string;
-  onPress: () => void;
-}
-
-function MenuButton({ label, onPress }: MenuButtonProps): ReactElement {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.menu}
-    >
-      <DotsThreeVertical
-        size={theme.size.icon}
-        color={theme.color.labelNormal}
-        weight="bold"
-      />
-    </Pressable>
   );
 }
 
@@ -189,5 +161,4 @@ const styles = StyleSheet.create({
   keyboard: { flex: 1 },
   content: { paddingTop: theme.space.xs, gap: theme.space.sm },
   list: { gap: theme.space.md },
-  menu: { padding: theme.space.md },
 });

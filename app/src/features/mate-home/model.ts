@@ -21,7 +21,7 @@ export function homeKind(
 export function chatRemaining({
   chatStatus,
   progress,
-}: MatchItem): number | null {
+}: Pick<MatchItem, "chatStatus" | "progress">): number | null {
   // 채팅을 열 수 있는지는 서버 상태를 따른다. 숫자는 남은 곳 수를 보여 줄 때만 쓴다.
   if (chatStatus !== "LOCKED") return 0;
   if (!progress || progress.required === null) return null;

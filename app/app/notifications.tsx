@@ -4,6 +4,7 @@ import {
   destinationFor,
   NotificationsScreen,
 } from "../src/features/notifications";
+import { useMatchedSheet } from "../src/features/traveler-detail";
 import { useSession } from "../src/session";
 import { nextStep } from "../src/users";
 import { useScopedNavigation } from "../src/features/course-map/useScopedNavigation";
@@ -24,6 +25,10 @@ export default function Notifications(): ReactElement | null {
     step,
   ]);
   const navigate = useScopedNavigation(identity);
+  // M-21
+  const matched = useMatchedSheet(identity, (matchId) =>
+    navigate(() => router.push(`/matches/${matchId}/traveler`)),
+  );
   if (!ready) return null;
   if (!session) return <Redirect href="/auth" />;
   if (busy || load.kind === "loading") return null;
@@ -31,20 +36,24 @@ export default function Notifications(): ReactElement | null {
   if (step && step !== "trip") return <Redirect href="/account" />;
 
   return (
-    <NotificationsScreen
-      lang={load.me.language}
-      onOpen={(item) => {
-        const destination = destinationFor(item, load.me.role);
-        navigate(() => {
-          if (destination === "/(tabs)") router.dismissTo(destination);
-          else router.push(destination);
-        });
-      }}
-      onBack={() =>
-        navigate(() =>
-          router.canGoBack() ? router.back() : router.replace("/(tabs)"),
-        )
-      }
-    />
+    <>
+      <NotificationsScreen
+        lang={load.me.language}
+        onOpen={(item) => {
+          if (matched.open(item, load.me.role)) return;
+          const destination = destinationFor(item, load.me.role);
+          navigate(() => {
+            if (destination === "/(tabs)") router.dismissTo(destination);
+            else router.push(destination);
+          });
+        }}
+        onBack={() =>
+          navigate(() =>
+            router.canGoBack() ? router.back() : router.replace("/(tabs)"),
+          )
+        }
+      />
+      {matched.sheet}
+    </>
   );
 }

@@ -7,6 +7,7 @@ import {
   Prohibit,
   ShieldWarning,
   WarningCircle,
+  X,
 } from "phosphor-react-native";
 import {
   BottomSheet,
@@ -54,6 +55,10 @@ export type SafetySheetProps = {
   onBlocked: () => void;
   onBlockUncertain: () => void;
   onBlockFailed?: () => void;
+  /** 주면 메뉴에 매칭 끊기를 둔다. 시트를 닫은 뒤 부른 쪽이 이어서 연다. */
+  onCancelMatch?: () => void;
+  /** 차단은 채팅 메뉴에만 둔다 (API 명세 BLOCK-01). */
+  hideBlock?: boolean;
 };
 
 export function SafetySheet(props: SafetySheetProps) {
@@ -118,6 +123,11 @@ export function SafetySheet(props: SafetySheetProps) {
     revision.current++;
     props.controller.invalidate();
     props.onClose();
+  };
+  const cancelMatch = () => {
+    if (closeRequested.current || !live.current.visible) return;
+    live.current.onCancelMatch?.();
+    close();
   };
   const choose = (next: "report" | "block") => {
     setRetryBlock(false);
@@ -220,13 +230,28 @@ export function SafetySheet(props: SafetySheetProps) {
               {ko ? "안전 메뉴" : "安全メニュー"}
             </Label>
             <View style={styles.menuList}>
-              {priorBlock ? (
+              {priorBlock && !props.hideBlock ? (
                 <Button
                   secondary
                   language={props.language}
                   label={ko ? "이전 차단 재확인" : "前回のブロックを再確認"}
                   onPress={prepareBlockRetry}
                 />
+              ) : null}
+              {props.onCancelMatch ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={cancelMatch}
+                  style={styles.menuRow}
+                >
+                  <X size={20} color={theme.color.labelNeutral} />
+                  <Text
+                    style={[styles.menuRowLabel, { fontFamily: semiboldFont }]}
+                  >
+                    {ko ? "매칭 끊기" : "マッチングを解除する"}
+                  </Text>
+                  <CaretRight size={16} color={theme.color.labelAssist} />
+                </Pressable>
               ) : null}
               <Pressable
                 accessibilityRole="button"
@@ -245,19 +270,21 @@ export function SafetySheet(props: SafetySheetProps) {
                 </Text>
                 <CaretRight size={16} color={theme.color.labelAssist} />
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => choose("block")}
-                style={styles.menuRow}
-              >
-                <Prohibit size={20} color={theme.color.labelNeutral} />
-                <Text
-                  style={[styles.menuRowLabel, { fontFamily: semiboldFont }]}
+              {props.hideBlock ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => choose("block")}
+                  style={styles.menuRow}
                 >
-                  {ko ? "상대 차단" : "相手をブロック"}
-                </Text>
-                <CaretRight size={16} color={theme.color.labelAssist} />
-              </Pressable>
+                  <Prohibit size={20} color={theme.color.labelNeutral} />
+                  <Text
+                    style={[styles.menuRowLabel, { fontFamily: semiboldFont }]}
+                  >
+                    {ko ? "상대 차단" : "相手をブロック"}
+                  </Text>
+                  <CaretRight size={16} color={theme.color.labelAssist} />
+                </Pressable>
+              )}
             </View>
           </>
         ) : null}

@@ -28,8 +28,12 @@ export default function Visits(): ReactElement | null {
       token={session.access_token}
       lang={load.me.language}
       onBlocked={() => router.replace("/(tabs)")}
+      // 메이트의 여행자 상세(M-22)를 겸하는 화면이라 여기서도 매칭을 끊는다.
+      onMatchLeft={
+        load.me.role === "MATE" ? () => router.dismissTo("/(tabs)") : undefined
+      }
     >
-      {(onReport) => (
+      {(onReport, onMenu) => (
         <VisitListScreen
           matchId={matchId}
           lang={load.me.language}
@@ -39,6 +43,7 @@ export default function Visits(): ReactElement | null {
             router.canGoBack() ? router.back() : router.replace("/(tabs)")
           }
           onReport={onReport}
+          onMenu={onMenu}
         />
       )}
     </ReportEntry>

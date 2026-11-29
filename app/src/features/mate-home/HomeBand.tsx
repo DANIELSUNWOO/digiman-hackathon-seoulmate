@@ -5,7 +5,11 @@ import { LogoMark } from "../../brandAssets";
 import { theme } from "../../theme";
 import { useFontFamily } from "../../ui";
 import { BellColorContext } from "../notifications";
+import { HomeSky } from "./HomeSky";
+import { keepWords } from "./HomeText";
 import { strings } from "./strings";
+
+const BAND_BOTTOM = 64;
 
 export interface Greeting {
   title: string;
@@ -24,6 +28,7 @@ export function HomeBand({ greeting, right }: HomeBandProps): ReactElement {
   const regular = useFontFamily("regular", "ko");
   return (
     <View style={styles.band}>
+      <HomeSky />
       <View style={styles.header}>
         <View style={styles.logo}>
           <LogoMark size={22} variant="white" />
@@ -41,7 +46,10 @@ export function HomeBand({ greeting, right }: HomeBandProps): ReactElement {
           >
             {greeting.title}
           </Text>
-          <Text style={[styles.subtitle, { fontFamily: regular }]}>
+          <Text
+            lineBreakStrategyIOS="hangul-word"
+            style={[styles.subtitle, keepWords, { fontFamily: regular }]}
+          >
             {greeting.subtitle}
           </Text>
         </>
@@ -52,18 +60,18 @@ export function HomeBand({ greeting, right }: HomeBandProps): ReactElement {
 
 const styles = StyleSheet.create({
   band: {
-    gap: theme.space.sm,
     paddingHorizontal: theme.space.screen,
-    paddingTop: theme.space.sm,
-    // 아래 첫 카드가 겹쳐 올라올 자리
-    paddingBottom: theme.space.group + theme.space.lg,
+    // 그림과, 겹쳐 올라오는 첫 카드의 자리
+    paddingBottom: BAND_BOTTOM,
     backgroundColor: theme.color.brand,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: theme.size.touchMin,
+    minHeight: theme.size.appbar,
+    marginHorizontal: -theme.space.md,
+    paddingLeft: theme.space.xl,
   },
   logo: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
   wordmark: {
@@ -77,10 +85,15 @@ const styles = StyleSheet.create({
     lineHeight: theme.typography.greet.lineHeight,
     letterSpacing: theme.typography.greet.letterSpacing,
     color: theme.color.surface,
+    marginTop: theme.space.xs,
+    marginHorizontal: theme.space.xs,
   },
   subtitle: {
-    fontSize: theme.typography.desc.fontSize,
-    lineHeight: theme.typography.desc.lineHeight,
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
     color: theme.color.surface,
+    opacity: 0.92,
+    marginTop: theme.space.sm,
+    marginHorizontal: theme.space.xs,
   },
 });

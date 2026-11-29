@@ -15,20 +15,22 @@ export function CapacityCard({ active, max }: CapacityCardProps): ReactElement {
   const fontFamily = useFontFamily("bold", "ko");
   return (
     <Card>
-      <View style={styles.body}>
+      <View>
         <View style={styles.row}>
-          <Label weight="bold" language="ko">
+          <Label variant="label" weight="bold" language="ko">
             {strings.traveling}
           </Label>
           <View style={styles.count}>
             <Text style={[styles.number, { fontFamily }]}>{active}</Text>
-            <Label weight="bold" tone="assist" language="ko">
+            <Label variant="label" weight="bold" tone="assist" language="ko">
               {`/${max}`}
             </Label>
           </View>
         </View>
-        <ProgressBar value={active} max={max} />
-        <Label variant="caption" tone="desc" language="ko">
+        <View style={styles.bar}>
+          <ProgressBar value={active} max={max} />
+        </View>
+        <Label variant="caption" tone="alt" language="ko">
           {strings.capacityHint(max)}
         </Label>
       </View>
@@ -37,7 +39,7 @@ export function CapacityCard({ active, max }: CapacityCardProps): ReactElement {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: theme.space.sm },
+  bar: { marginTop: theme.space.sm, marginBottom: theme.space.xs },
   row: {
     flexDirection: "row",
     alignItems: "center",

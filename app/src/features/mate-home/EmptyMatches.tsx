@@ -1,12 +1,17 @@
 // M-20에서 매칭이 없을 때: 기다리면 되는지, 지도를 마저 만들어야 하는지 알려 준다.
-import { MapPin, MapTrifold, type Icon } from "phosphor-react-native";
 import type { ReactElement } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { SvgXml } from "react-native-svg";
 import { theme } from "../../theme";
-import { Button, Card, Label } from "../../ui";
-import { MAP_MIN_SPOTS, MAP_PREVIEW_SPOTS } from "./model";
+import { Button, Card, Label, useFontFamily } from "../../ui";
+import { PIN_ART } from "../visit-verify/art";
+import { WORLD_MAP_ART } from "./HomeArt";
+import { HomeDraftCard } from "./HomeDraftCard";
+import { keepWords } from "./HomeText";
 import { strings } from "./strings";
 import type { MyMap } from "./types";
+
+const ART_SIZE = 72;
 
 /** 노출 중인 지도가 있고 매칭만 없을 때 */
 export function WaitingForMatch({
@@ -16,9 +21,10 @@ export function WaitingForMatch({
 }): ReactElement {
   return (
     <EmptyCard
-      icon={MapPin}
+      art={PIN_ART}
       title={strings.waitingTitle}
-      body={strings.waitingBody}
+      // 문장이 끝나는 곳에서 줄을 바꾼다.
+      body={strings.waitingBody.replace(". ", ".\n")}
       action={strings.openMyMaps}
       onPress={onOpenMyMaps}
     />
@@ -43,14 +49,14 @@ export function UnpublishedMap({
   return (
     <>
       {map && (
-        <DraftCard
+        <HomeDraftCard
           map={map}
           onOpenSpots={() => onOpenMap(map.mapId)}
           onPickPreviews={() => onPickPreviews(map.mapId)}
         />
       )}
       <EmptyCard
-        icon={MapTrifold}
+        art={WORLD_MAP_ART}
         title={strings.unpublishedTitle}
         body={strings.unpublishedBody}
         action={map ? strings.continueMap : strings.createMap}
@@ -60,53 +66,8 @@ export function UnpublishedMap({
   );
 }
 
-interface DraftCardProps {
-  map: MyMap;
-  onOpenSpots: () => void;
-  onPickPreviews: () => void;
-}
-
-/** 남은 조건을 채우러 가는 버튼 */
-function DraftCard({
-  map,
-  onOpenSpots,
-  onPickPreviews,
-}: DraftCardProps): ReactElement {
-  return (
-    <Card>
-      <View style={styles.body}>
-        <Label weight="bold" language="ko">
-          {map.title}
-        </Label>
-        <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button
-              label={strings.spotShortage(map.spotCount, MAP_MIN_SPOTS)}
-              language="ko"
-              secondary
-              onPress={onOpenSpots}
-            />
-          </View>
-          <View style={styles.action}>
-            <Button
-              label={strings.previewShortage(
-                map.previewCount,
-                MAP_PREVIEW_SPOTS,
-              )}
-              language="ko"
-              secondary
-              disabled={map.spotCount < MAP_MIN_SPOTS}
-              onPress={onPickPreviews}
-            />
-          </View>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 interface EmptyCardProps {
-  icon: Icon;
+  art: string;
   title: string;
   body: string;
   action: string;
@@ -114,37 +75,44 @@ interface EmptyCardProps {
 }
 
 function EmptyCard({
-  icon: CardIcon,
+  art,
   title,
   body,
   action,
   onPress,
 }: EmptyCardProps): ReactElement {
+  const fontFamily = useFontFamily("regular", "ko");
   return (
     <Card>
-      <View style={styles.body}>
-        <View style={styles.icon}>
-          <CardIcon
-            size={theme.size.avatar}
-            color={theme.color.brand}
-            weight="duotone"
-          />
-        </View>
-        <Label center weight="bold" language="ko">
-          {title}
-        </Label>
-        <Label center variant="desc" tone="desc" language="ko">
-          {body}
-        </Label>
-        <Button label={action} language="ko" secondary onPress={onPress} />
+      <View style={styles.art}>
+        <SvgXml xml={art} width={ART_SIZE} height={ART_SIZE} />
       </View>
+      <Label center variant="body1" weight="bold" language="ko">
+        {title}
+      </Label>
+      <Text
+        lineBreakStrategyIOS="hangul-word"
+        style={[styles.body, keepWords, { fontFamily }]}
+      >
+        {body}
+      </Text>
+      <Button label={action} language="ko" secondary onPress={onPress} />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: theme.space.md },
-  icon: { alignItems: "center" },
-  actions: { flexDirection: "row", gap: theme.space.sm },
-  action: { flex: 1 },
+  art: {
+    alignItems: "center",
+    marginTop: theme.space.xs,
+    marginBottom: theme.space.md,
+  },
+  body: {
+    marginTop: theme.space.sm,
+    marginBottom: theme.space.lg,
+    textAlign: "center",
+    fontSize: theme.typography.label.fontSize,
+    lineHeight: theme.typography.label.lineHeight,
+    color: theme.color.labelDesc,
+  },
 });

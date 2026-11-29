@@ -1,58 +1,36 @@
-import { Camera } from "phosphor-react-native";
-import type { ReactElement } from "react";
-import { Image, Linking, Platform, StyleSheet, View } from "react-native";
-import { theme } from "../../theme";
-import { Button, ErrorNotice, Label } from "../../ui";
+// T-23 사진 상자. 누르면 상자 안에서 카메라와 앨범 중에 고른다.
+import { useState, type ReactElement } from "react";
+import { Linking, Platform } from "react-native";
+import type { PhotoSource } from "../photo-upload";
+import { Button, ErrorNotice } from "../../ui";
+import { PhotoChoices, PhotoPreview, PhotoEmpty } from "./PhotoBox";
 import { strings } from "./strings";
 import type { PhotoPicking } from "./usePhoto";
 
 export interface PhotoFieldProps {
   picking: PhotoPicking;
-  disabled?: boolean;
 }
 
-export function PhotoField({
-  picking,
-  disabled = false,
-}: PhotoFieldProps): ReactElement {
+export function PhotoField({ picking }: PhotoFieldProps): ReactElement {
+  const [choosing, setChoosing] = useState(false);
   const { photo, preparing, choose } = picking;
-  const locked = disabled || preparing;
+  const pick = (source: PhotoSource): void => {
+    // 웹의 파일 선택기는 누른 직후에만 열린다.
+    void choose(source);
+    setChoosing(false);
+  };
+  const open = (): void => setChoosing(true);
+
+  const box = choosing ? (
+    <PhotoChoices onPick={pick} onClose={() => setChoosing(false)} />
+  ) : photo && !preparing ? (
+    <PhotoPreview uri={photo.uri} onPress={open} />
+  ) : (
+    <PhotoEmpty preparing={preparing} onPress={open} />
+  );
   return (
     <>
-      {photo ? (
-        <Image
-          source={{ uri: photo.uri }}
-          accessibilityLabel={strings.photoSelected}
-          style={styles.preview}
-        />
-      ) : (
-        <View style={[styles.preview, styles.empty]}>
-          <Camera size={theme.size.icon} color={theme.color.iconMuted} />
-          <Label language="ja" tone="desc">
-            {preparing ? strings.photoPreparing : strings.addPhoto}
-          </Label>
-        </View>
-      )}
-      <View style={styles.actions}>
-        <View style={styles.action}>
-          <Button
-            label={strings.takePhoto}
-            language="ja"
-            secondary
-            disabled={locked}
-            onPress={() => void choose("camera")}
-          />
-        </View>
-        <View style={styles.action}>
-          <Button
-            label={strings.choosePhoto}
-            language="ja"
-            secondary
-            disabled={locked}
-            onPress={() => void choose("library")}
-          />
-        </View>
-      </View>
+      {box}
       <PhotoProblem problem={picking.problem} />
     </>
   );
@@ -79,19 +57,3 @@ function PhotoProblem({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  preview: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    borderRadius: theme.radius.card,
-    backgroundColor: theme.color.surface2,
-  },
-  empty: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.space.sm,
-  },
-  actions: { flexDirection: "row", gap: theme.space.sm },
-  action: { flex: 1 },
-});

@@ -1,3 +1,4 @@
+// 동시 매칭 현황 막대. 인증 진행은 visit-verify의 GoalBar를 쓴다.
 import type { ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
@@ -29,11 +30,11 @@ const styles = StyleSheet.create({
     height: theme.space.sm,
     overflow: "hidden",
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.color.fillNormal,
+    backgroundColor: theme.color.grey200,
   },
   fill: {
     height: "100%",
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.color.accent,
+    backgroundColor: theme.color.brand,
   },
 });

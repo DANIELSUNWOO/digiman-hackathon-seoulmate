@@ -4,6 +4,8 @@ import type { ReactionType } from "./types";
 export interface VisitStrings {
   title: string;
   back: string;
+  /** 점 3개 메뉴의 접근성 이름 */
+  menu: string;
   empty: string;
   loading: string;
   retry: string;
@@ -33,6 +35,7 @@ export const strings: Record<ViewerLang, VisitStrings> = {
   ko: {
     title: "방문 기록",
     back: "뒤로",
+    menu: "메뉴",
     empty: "아직 방문 기록이 없어요",
     loading: "불러오는 중",
     retry: "다시 시도",
@@ -58,6 +61,7 @@ export const strings: Record<ViewerLang, VisitStrings> = {
   ja: {
     title: "訪問の記録",
     back: "戻る",
+    menu: "メニュー",
     empty: "訪問の記録はまだありません",
     loading: "読み込み中",
     retry: "再試行",

@@ -10,6 +10,7 @@ import { useNavigationLock } from "./useNavigationLock";
 import { createSafetyApi } from "../safety/api";
 import { SafetyController } from "../safety/controller";
 import { SafetySheet } from "../safety/SafetySheet";
+import { CancelMatchSheet, useCancelEntry } from "../match-cancel";
 import { chatTargetForSelection, type ReportTarget } from "../safety/model";
 
 const safetyApi = createSafetyApi();
@@ -25,6 +26,8 @@ export function ChatRoomContainer({
   const router = useRouter();
   const navigate = useNavigationLock();
   const safetyController = useRef(new SafetyController(safetyApi)).current;
+  const matchCancel = useCancelEntry();
+  const dropMatchCancel = matchCancel.drop;
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(
     AppState.currentState === "active",
@@ -85,11 +88,12 @@ export function ChatRoomContainer({
         setFocused(false);
         invalidateBlockQuery();
         safetyController.invalidate();
+        dropMatchCancel();
         if (safetyVisibleRef.current) setSafetyClosing(true);
         setSafetyVisible(false);
         cancel();
       };
-    }, [cancel, safetyController]),
+    }, [cancel, safetyController, dropMatchCancel]),
   );
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
@@ -97,6 +101,7 @@ export function ChatRoomContainer({
       if (state !== "active") {
         invalidateBlockQuery();
         safetyController.invalidate();
+        dropMatchCancel();
         if (safetyVisibleRef.current) setSafetyClosing(true);
         setSafetyVisible(false);
         cancel();
@@ -358,7 +363,18 @@ export function ChatRoomContainer({
           setSafetyVisible(false);
           setSafetyClosing(true);
         }}
-        onDismissed={() => setSafetyClosing(false)}
+        onDismissed={() => {
+          setSafetyClosing(false);
+          matchCancel.openRequested();
+        }}
+        // 끝난 매칭은 끊을 수 없다. 여행자의 끊기(T-93)는 아직 연결하지 않았다.
+        onCancelMatch={
+          identity.role === "mate" &&
+          room.match?.matchId === matchId &&
+          room.match.status !== "ENDED"
+            ? matchCancel.request
+            : undefined
+        }
         onBlocked={() => {
           invalidateBlockQuery();
           setBlockState({ key: blockKey, value: true, status: "ready" });
@@ -377,6 +393,14 @@ export function ChatRoomContainer({
             setBlockRevision((value) => value + 1);
           }
         }}
+      />
+      <CancelMatchSheet
+        key={scope}
+        visible={matchCancel.visible && safetyScope === scope}
+        matchId={matchId}
+        token={identity.token}
+        onClose={matchCancel.close}
+        onLeave={() => navigate(() => router.dismissTo("/(tabs)"))}
       />
     </>
   );

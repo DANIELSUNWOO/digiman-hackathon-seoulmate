@@ -5,7 +5,7 @@ import { createSafetyApi } from "../safety/api";
 import { SafetyController } from "../safety/controller";
 import type { ReportTarget as SafetyTarget } from "../safety/model";
 import type { ReportTarget } from "../visits";
-import { fetchPartnerId } from "./partner";
+import { fetchMatchPartner, type MatchPartner } from "./partner";
 
 const safetyApi = createSafetyApi();
 
@@ -24,7 +24,11 @@ export interface ReportEntryState {
   visible: boolean;
   /** 상대 정보를 불러오지 못했다. */
   failed: boolean;
+  /** 신고 버튼이 아니라 점 3개 메뉴로 열었다. */
+  fromMenu: boolean;
+  matchActive: boolean;
   open: (target: ReportTarget) => void;
+  openMenu: () => void;
   close: () => void;
 }
 
@@ -53,17 +57,19 @@ function useShown(onHide: () => void): boolean {
   return focused && foreground;
 }
 
-interface PartnerSheet {
-  partnerId: string;
+interface PartnerSheet extends MatchPartner {
   visible: boolean;
   failed: boolean;
-  /** 상대 ID가 없으면 읽은 뒤에 연다. */
-  show: () => void;
+  /** 상대 ID가 없거나 refresh면 읽은 뒤에 연다. */
+  show: (refresh: boolean) => void;
   close: () => void;
 }
 
 function usePartnerSheet(matchId: number, token: string): PartnerSheet {
-  const [partnerId, setPartnerId] = useState("");
+  const [partner, setPartner] = useState<MatchPartner>({
+    partnerId: "",
+    matchActive: false,
+  });
   const [visible, setVisible] = useState(false);
   const [failed, setFailed] = useState(false);
   const loading = useRef(false);
@@ -79,9 +85,9 @@ function usePartnerSheet(matchId: number, token: string): PartnerSheet {
     const request = ++latest.current;
     loading.current = true;
     try {
-      const id = await fetchPartnerId(matchId, token);
+      const next = await fetchMatchPartner(matchId, token);
       if (request !== latest.current) return;
-      setPartnerId(id);
+      setPartner(next);
       setVisible(true);
     } catch {
       if (request === latest.current) setFailed(true);
@@ -89,40 +95,48 @@ function usePartnerSheet(matchId: number, token: string): PartnerSheet {
       if (request === latest.current) loading.current = false;
     }
   };
-  const show = (): void => {
+  const show = (refresh: boolean): void => {
     if (loading.current || visible || failed) return;
-    if (partnerId) setVisible(true);
+    if (partner.partnerId && !refresh) setVisible(true);
     else void load();
   };
-  return { partnerId, visible, failed, show, close };
+  return { ...partner, visible, failed, show, close };
 }
 
 export function useReportEntry({
   matchId,
   accountId,
   token,
-}: ReportContext): ReportEntryState {
+  onHide,
+}: ReportContext & { onHide: () => void }): ReportEntryState {
   const [controller] = useState(() => new SafetyController(safetyApi));
   const [target, setTarget] = useState<SafetyTarget>({
     type: "PROFILE",
     id: null,
   });
+  const [fromMenu, setFromMenu] = useState(false);
   const sheet = usePartnerSheet(matchId, token);
-  const { partnerId, visible, failed, show, close } = sheet;
+  const { partnerId, matchActive, visible, failed, show, close } = sheet;
   const hide = useCallback(() => {
     controller.invalidate();
     close();
-  }, [controller, close]);
+    onHide();
+  }, [controller, close, onHide]);
   const shown = useShown(hide);
   const active = shown && partnerId !== "";
   controller.configure(accountId, token, matchId, partnerId, active);
 
-  const open = (next: ReportTarget): void => {
+  const start = (next: SafetyTarget, menu: boolean): void => {
     // 열려 있는 시트의 대상은 바꾸지 않는다.
     if (visible || failed) return;
-    setTarget({ type: next.targetType, id: next.targetId });
-    show();
+    setTarget(next);
+    setFromMenu(menu);
+    // 메뉴는 매칭이 그사이 끝났을 수 있어 다시 읽는다.
+    show(menu);
   };
+  const open = (next: ReportTarget): void =>
+    start({ type: next.targetType, id: next.targetId }, false);
+  const openMenu = (): void => start({ type: "PROFILE", id: null }, true);
 
   return {
     controller,
@@ -131,7 +145,10 @@ export function useReportEntry({
     active,
     visible,
     failed,
+    fromMenu,
+    matchActive,
     open,
+    openMenu,
     close,
   };
 }

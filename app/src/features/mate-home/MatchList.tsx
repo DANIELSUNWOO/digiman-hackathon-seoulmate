@@ -17,12 +17,12 @@ const FLAG_SIZE = 18;
 
 export interface MatchListProps {
   matches: readonly MatchItem[];
-  onOpenVisits: (matchId: number) => void;
+  onOpenTraveler: (matchId: number) => void;
 }
 
 export function MatchList({
   matches,
-  onOpenVisits,
+  onOpenTraveler,
 }: MatchListProps): ReactElement {
   return (
     <>
@@ -30,7 +30,7 @@ export function MatchList({
         <MatchCard
           key={match.matchId}
           match={match}
-          onPress={() => onOpenVisits(match.matchId)}
+          onPress={() => onOpenTraveler(match.matchId)}
         />
       ))}
     </>
@@ -68,13 +68,18 @@ function MatchCard({ match, onPress }: MatchCardProps): ReactElement {
           </View>
           <StatusPill label={strings.tripPill} />
         </View>
-        <Progress match={match} />
+        <MatchProgress match={match} />
       </View>
     </Card>
   );
 }
 
-function Progress({ match }: { match: MatchItem }): ReactElement {
+/** M-20 카드와 M-22가 같이 쓴다. */
+export function MatchProgress({
+  match,
+}: {
+  match: Pick<MatchItem, "chatStatus" | "progress">;
+}): ReactElement {
   const bold = useFontFamily("bold", "ko");
   const { progress } = match;
   if (!progress)

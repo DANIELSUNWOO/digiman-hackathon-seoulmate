@@ -25,6 +25,7 @@ export interface MateHomeScreenProps {
   api?: MateHomeApi;
   /** 로고 오른쪽에 둘 것 (알림 종) */
   headerRight?: ReactNode;
+  onOpenTraveler: (matchId: number) => void;
   onOpenVisits: (matchId: number) => void;
   onOpenAlbum: (matchId: number) => void;
   onOpenMap: (mapId: number) => void;
@@ -102,6 +103,7 @@ interface HomeContentProps extends Omit<
 function HomeContent({
   api,
   home,
+  onOpenTraveler,
   onOpenVisits,
   onOpenMap,
   onPickPreviews,
@@ -125,7 +127,7 @@ function HomeContent({
         <WaitingForMatch onOpenMyMaps={onOpenMyMaps} />
       ) : (
         <>
-          <MatchList matches={home.matches} onOpenVisits={onOpenVisits} />
+          <MatchList matches={home.matches} onOpenTraveler={onOpenTraveler} />
           <RecentVisit
             api={api}
             matches={home.matches}

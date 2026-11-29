@@ -22,6 +22,8 @@ export type MapCard = {
   selectedCount: number;
   myMatchId: number | null;
   area: Area | null;
+  previewPhotos: string[];
+  commonTasteCount: number | null;
 };
 export type BrowsePage = {
   items: MapCard[];
@@ -50,6 +52,7 @@ export type MapPreview = {
   hiddenSpotCount: number;
   lastUpdatedAt: string;
   previewSpots: PreviewSpot[];
+  commonTastes: { tagId: number; name: string }[];
   myMatchId: number | null;
   slots: { total: number; used: number };
 };
@@ -109,6 +112,9 @@ function area(v: unknown): Area {
 }
 function card(v: unknown): MapCard {
   const o = obj(v);
+  const previewPhotos =
+    o.previewPhotos === undefined ? [] : list(o.previewPhotos, str);
+  if (previewPhotos.length > 2) bad();
   return {
     mapId: positiveId(o.mapId),
     title: localized(o.title),
@@ -118,6 +124,9 @@ function card(v: unknown): MapCard {
     selectedCount: count(o.selectedCount),
     myMatchId: nullable(o.myMatchId, positiveId),
     area: nullable(o.area, area),
+    previewPhotos,
+    commonTasteCount:
+      o.commonTasteCount === undefined ? null : count(o.commonTasteCount),
   };
 }
 function coordinate(v: unknown, min: number, max: number): number {
@@ -163,6 +172,12 @@ export function parseBrowsePage(v: unknown): BrowsePage {
 export function parseMapPreview(v: unknown): MapPreview {
   const o = obj(v);
   const slots = obj(o.slots);
+  const previewSpots = list(o.previewSpots, spot);
+  if (
+    previewSpots.length > 2 ||
+    new Set(previewSpots.map((s) => s.spotId)).size !== previewSpots.length
+  )
+    bad();
   return {
     mapId: positiveId(o.mapId),
     title: localized(o.title),
@@ -171,7 +186,9 @@ export function parseMapPreview(v: unknown): MapPreview {
     spotCount: count(o.spotCount),
     hiddenSpotCount: count(o.hiddenSpotCount),
     lastUpdatedAt: str(o.lastUpdatedAt),
-    previewSpots: list(o.previewSpots, spot),
+    previewSpots,
+    commonTastes:
+      o.commonTastes === undefined ? [] : list(o.commonTastes, area),
     myMatchId: nullable(o.myMatchId, positiveId),
     slots: { total: count(slots.total), used: count(slots.used) },
   };

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ApiError } from "../../src/api";
 import {
   nextRouteAfterTagsSave,
-  parseOnboardingOrigin,
+  parseEditOrigin,
   previousOnboardingRoute,
   useOnboardingBackHandler,
   useOnboardingDismiss,
@@ -97,7 +97,7 @@ export default function TagsScreen() {
   const router = useRouter();
   const dismiss = useOnboardingDismiss();
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const origin = parseOnboardingOrigin(from);
+  const origin = parseEditOrigin(from);
   const { session, load, flow } = useSession();
   const me = load.kind === "ready" ? load.me : null;
   const canLoad = !!me?.onboarding.profile && !!me?.onboarding.verified;
@@ -553,7 +553,7 @@ export default function TagsScreen() {
         throw new ApiError("NETWORK", "Member refresh failed");
       clearTagDraft(userId);
       const target = nextRouteAfterTagsSave(fresh, { origin, hadTagsBefore });
-      if (target === "/account") dismiss(target);
+      if (target === "/account" || target === "/(tabs)/my") dismiss(target);
       else router.replace(target);
     } catch {
       if (isCurrentSave())
@@ -614,7 +614,7 @@ export default function TagsScreen() {
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.body}>
-        {origin === "account" ? (
+        {origin === "account" || origin === "my" ? (
           <AppBar
             title={ko ? "취향 수정" : "好みを編集"}
             language={language}
@@ -809,7 +809,7 @@ export default function TagsScreen() {
               <Button
                 language={language}
                 label={
-                  origin === "account"
+                  origin === "account" || origin === "my"
                     ? ko
                       ? "저장"
                       : "保存"

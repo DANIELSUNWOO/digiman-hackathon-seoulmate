@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { LogoMark, SplashArcSlogan } from "../src/brandAssets";
+import { BrandWordmark, LogoMark, SplashArcSlogan } from "../src/brandAssets";
 import { theme } from "../src/theme";
 import { useRole } from "../src/state";
 import { useSession } from "../src/session";
@@ -45,11 +45,8 @@ export default function Splash() {
   const lang = detectSplashLanguage();
   const isKo = lang === "ko";
   // The Korean and Japanese splash slogans are confirmed.
-  const slogan = isKo
-    ? "서울 사는 메이트가 알려주는"
-    : "ソウルに住むメイトが教える";
-  const headline = isKo ? "서울의 비밀지도" : "ソウルの秘密地図";
-  const brandName = isKo ? "서울메이트" : "ソウルメイト";
+  const slogan = isKo ? "가이드북엔 없는" : "ガイドブックにないソウルへ";
+  const headline = isKo ? "서울의 비밀지도" : "ソウルの秘密の地図";
   const sloganFont = isKo ? "NotoSansKR_700Bold" : "NotoSansJP_700Bold";
   const wordmarkFont = isKo ? "Cafe24Ssurround" : "ZenMaruGothic_900Black";
 
@@ -73,21 +70,27 @@ export default function Splash() {
             !isKo && s.headlineJp,
           ]}
         >
-          {headline}
+          {isKo ? (
+            headline
+          ) : (
+            <>
+              <Text style={{ letterSpacing: -0.187 * 32 }}>ソ</Text>
+              <Text style={{ letterSpacing: -0.035 * 32 }}>ウ</Text>
+              <Text style={{ letterSpacing: -0.12 * 32 }}>ル</Text>の秘密の地図
+            </>
+          )}
         </Text>
         <View style={s.markWrap}>
           <LogoMark size={112} variant="blue" />
         </View>
       </View>
-      <Text
-        style={[
-          s.bottomWordmark,
-          { fontFamily: wordmarkFont },
-          !isKo && s.bottomWordmarkJp,
-        ]}
-      >
-        {brandName}
-      </Text>
+      <View style={s.bottomWordmark}>
+        <BrandWordmark
+          language={lang}
+          size={isKo ? 17 : 14}
+          color={theme.color.labelAssist}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -103,13 +106,14 @@ const s = StyleSheet.create({
   centerBlock: {
     alignItems: "center",
     justifyContent: "center",
+    marginTop: -40,
   },
   headline: {
     fontSize: 40,
     lineHeight: 48,
     color: theme.color.labelNormal,
     textAlign: "center",
-    marginTop: 2,
+    marginTop: -2,
   },
   headlineJp: {
     fontSize: 32,

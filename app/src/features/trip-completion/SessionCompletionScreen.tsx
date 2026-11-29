@@ -684,7 +684,7 @@ export function SessionCompletionScreen({
             <FlagCheckered size={26} color={theme.color.brandDeep} />
           </View>
           <Label variant="titleBig" language="ja">
-            この地図の旅を完了する
+            この秘密の地図の旅を完了する
           </Label>
           <Label variant="desc" tone="desc" language="ja">
             旅行を完了すると、マッチング枠が戻ります。
@@ -851,7 +851,7 @@ export function SessionCompletionScreen({
             旅行を完了しますか？
           </Text>
           <Text style={[styles.sheetDesc, { fontFamily: font }]}>
-            完了するとこの地図の旅は終わり、マッチング枠が1つ戻ります。チェックインした写真でアルバムを作れます。
+            完了するとこの秘密の地図の旅は終わり、マッチング枠が1つ戻ります。チェックインした写真でアルバムを作れます。
           </Text>
           <View style={styles.sheetActions}>
             <Button

@@ -1,8 +1,31 @@
 // 앨범 화면에 쓰는 날짜 계산. 서버 날짜는 KST라 문자열에서 잘라 쓴다.
+import type { AlbumContext } from "./api";
+import { japaneseMapTranslation } from "../translation/travelerMapText";
 import type { ViewerLang } from "../translation";
 import type { VisitRecord } from "../visits";
 import { strings } from "./strings";
 import type { Album, TripRange } from "./types";
+
+export function japaneseAlbumTitle(
+  album: Pick<Album, "map" | "title">,
+  courseMap: AlbumContext["courseMap"],
+): string | null {
+  const title = courseMap?.title;
+  if (
+    !album.map ||
+    !courseMap ||
+    !Number.isSafeInteger(courseMap.mapId) ||
+    courseMap.mapId <= 0 ||
+    courseMap.mapId !== album.map.mapId ||
+    !title ||
+    typeof title !== "object" ||
+    typeof title.original !== "string" ||
+    title.original !== album.map.title ||
+    title.original !== album.title
+  )
+    return null;
+  return japaneseMapTranslation(title);
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,9 +79,12 @@ export function albumHeading(
   { title, map, traveler }: Album,
   days: number | null,
   lang: ViewerLang,
+  japaneseTitle?: string | null,
 ): AlbumHeading {
   const custom = Boolean(title && title !== map?.title);
   if (!custom && traveler)
     return { title: strings[lang].tripTitle(traveler.nickname, days), lang };
+  if (!custom && lang === "ja" && japaneseTitle)
+    return { title: japaneseTitle, lang };
   return title ? { title, lang: "ko" } : { title: strings[lang].title, lang };
 }

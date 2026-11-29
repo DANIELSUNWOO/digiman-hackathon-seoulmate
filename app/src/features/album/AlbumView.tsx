@@ -22,6 +22,7 @@ import { VisitAlbumCard } from "./VisitAlbumCard";
 export interface AlbumViewProps {
   album: Album;
   trip: TripRange | null;
+  japaneseTitle?: string | null;
   lang: ViewerLang;
   isMate: boolean;
   onBack: () => void;
@@ -33,6 +34,7 @@ export interface AlbumViewProps {
 export function AlbumView({
   album,
   trip,
+  japaneseTitle,
   lang,
   isMate,
   onBack,
@@ -45,6 +47,7 @@ export function AlbumView({
     <Screen contentStyle={styles.content}>
       <AlbumHeader
         album={album}
+        japaneseTitle={japaneseTitle}
         trip={trip}
         lang={lang}
         isMate={isMate}
@@ -75,20 +78,26 @@ export function AlbumView({
 
 type AlbumHeaderProps = Pick<
   AlbumViewProps,
-  "album" | "trip" | "lang" | "isMate" | "onBack"
+  "album" | "trip" | "japaneseTitle" | "lang" | "isMate" | "onBack"
 >;
 
 /** 상단바, 여행 기간, 여행 숫자 */
 function AlbumHeader({
   album,
   trip,
+  japaneseTitle,
   lang,
   isMate,
   onBack,
 }: AlbumHeaderProps): ReactElement {
   const period = trip && tripPeriod(trip);
   const days = trip && tripDays(trip);
-  const heading = albumHeading(album, days, lang);
+  const heading = albumHeading(
+    album,
+    days,
+    lang,
+    isMate ? null : japaneseTitle,
+  );
   return (
     <>
       <AppBar

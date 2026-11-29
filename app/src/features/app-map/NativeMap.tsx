@@ -4,7 +4,8 @@ import {
   NaverMapView,
 } from "@mj-studio/react-native-naver-map";
 import { useState, type ReactElement } from "react";
-import { StyleSheet } from "react-native";
+import { theme } from "../../theme";
+import { StyleSheet, Text, View } from "react-native";
 import { useAuthFailed } from "./authStatus";
 import { MapMessage } from "./MapMessage";
 import { PIN_ANCHOR, PIN_HEIGHT, PIN_WIDTH, pinImage } from "./pins";
@@ -73,6 +74,63 @@ interface PinProps {
 }
 
 function Pin({ marker, onPress }: PinProps): ReactElement {
+  if (marker.areaBadge) {
+    const { count, selected } = marker.areaBadge;
+    const width =
+      24 +
+      Array.from(marker.title).length * 13 +
+      Math.max(16, String(count).length * 7 + 8);
+    return (
+      <NaverMapMarkerOverlay
+        latitude={marker.lat}
+        longitude={marker.lng}
+        width={width}
+        height={28}
+        anchor={{ x: 0.5, y: 0.5 }}
+        zIndex={selected ? 1 : 0}
+        onTap={onPress && (() => onPress(marker.id))}
+      >
+        <View
+          key={JSON.stringify([marker.title, count, selected])}
+          collapsable={false}
+          style={[
+            badge.pill,
+            {
+              width,
+              backgroundColor: selected
+                ? theme.color.brandDeep
+                : theme.color.surface,
+            },
+          ]}
+        >
+          <Text
+            allowFontScaling={false}
+            style={[
+              badge.name,
+              {
+                color: selected ? theme.color.surface : theme.color.labelNormal,
+              },
+            ]}
+          >
+            {marker.title}
+          </Text>
+          <Text
+            allowFontScaling={false}
+            style={[
+              badge.count,
+              {
+                backgroundColor: selected
+                  ? theme.color.surface
+                  : theme.color.brandTint,
+              },
+            ]}
+          >
+            {count}
+          </Text>
+        </View>
+      </NaverMapMarkerOverlay>
+    );
+  }
   return (
     <NaverMapMarkerOverlay
       latitude={marker.lat}
@@ -80,8 +138,37 @@ function Pin({ marker, onPress }: PinProps): ReactElement {
       image={pinImage(marker)}
       width={PIN_WIDTH}
       height={PIN_HEIGHT}
-      anchor={PIN_ANCHOR}
+      anchor={
+        marker.horizontalAnchor == null
+          ? PIN_ANCHOR
+          : { ...PIN_ANCHOR, x: marker.horizontalAnchor }
+      }
       onTap={onPress && (() => onPress(marker.id))}
     />
   );
 }
+
+const badge = StyleSheet.create({
+  pill: {
+    height: 28,
+    borderRadius: 14,
+    flexDirection: "row",
+    gap: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  name: { fontSize: 12, fontWeight: "600", includeFontPadding: false },
+  count: {
+    minWidth: 16,
+    height: 16,
+    lineHeight: 16,
+    textAlign: "center",
+    borderRadius: 8,
+    overflow: "hidden",
+    paddingHorizontal: 4,
+    color: theme.color.brandDeep,
+    fontSize: 11,
+    fontWeight: "700",
+    includeFontPadding: false,
+  },
+});

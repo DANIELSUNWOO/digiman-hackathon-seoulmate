@@ -4,11 +4,28 @@ import { parseMapId } from "../mate-home";
 import { useSession } from "../../session";
 import { nextStep } from "../../users";
 import { useScopedNavigation } from "./useScopedNavigation";
-import { CourseScreen } from "./CourseScreen";
-export function CourseRoute({ detail = false }: { detail?: boolean }) {
+import { CourseScreen, type CourseScreenProps } from "./CourseScreen";
+export function CourseRoute({
+  detail = false,
+  selectedMatchId,
+  embedded = false,
+  mapSlot,
+  safeAreaEdges,
+}: {
+  detail?: boolean;
+  selectedMatchId?: number;
+  embedded?: boolean;
+  mapSlot?: CourseScreenProps["mapSlot"];
+  safeAreaEdges?: CourseScreenProps["safeAreaEdges"];
+}) {
   const params = useLocalSearchParams(),
     router = useRouter();
-  const matchId = parseMapId(params.matchId),
+  const matchId =
+      selectedMatchId === undefined
+        ? parseMapId(params.matchId)
+        : Number.isSafeInteger(selectedMatchId) && selectedMatchId > 0
+          ? selectedMatchId
+          : null,
     spotId = detail ? parseMapId(params.spotId) : null;
   const { ready, session, load, busy } = useSession();
   const navigate = useScopedNavigation(
@@ -43,10 +60,15 @@ export function CourseRoute({ detail = false }: { detail?: boolean }) {
       token={session.access_token}
       matchId={matchId}
       spotId={spotId ?? undefined}
-      onBack={() =>
-        navigate(() =>
-          router.canGoBack() ? router.back() : router.replace("/(tabs)"),
-        )
+      mapSlot={mapSlot}
+      safeAreaEdges={safeAreaEdges}
+      onBack={
+        embedded
+          ? undefined
+          : () =>
+              navigate(() =>
+                router.canGoBack() ? router.back() : router.replace("/(tabs)"),
+              )
       }
       onSpot={(id) =>
         navigate(() =>

@@ -11,7 +11,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "訪問の認証のため、現在地を1回だけ確認します。(방문 인증을 위해 현재 위치를 한 번 확인합니다.)",
+          "locationWhenInUsePermission": "訪問を認証するときや、地図の現在地ボタンを押したときに、現在地を1回確認します。(방문 인증을 하거나 지도의 현재 위치 버튼을 누르면 현재 위치를 한 번 확인합니다.)",
           "locationAlwaysPermission": false,
           "locationAlwaysAndWhenInUsePermission": false
         }
@@ -43,7 +43,7 @@
     },
     "ios": {
       "bundleIdentifier": "io.github.nokboongi.seoulmate",
-      "icon": "./assets/ios-app-icon.png",
+      "icon": "./assets/brand/app-icon-release.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -53,6 +53,7 @@
         "projectId": "f2236cdd-00b2-4051-aa6d-118f11737aa6"
       }
     },
-    "owner": "nokboongi"
+    "owner": "nokboongi",
+    "icon": "./assets/brand/app-icon-release.png"
   }
 }

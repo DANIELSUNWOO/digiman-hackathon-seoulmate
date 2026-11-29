@@ -1,19 +1,22 @@
 import { apiRequest } from "../../api";
+import type { Match } from "../chat/model";
 import type { Album, TripRange } from "./types";
 
+export type AlbumContext = Pick<Match, "matchId" | "courseMap"> & {
+  trip: TripRange | null;
+};
+
 export interface AlbumApi {
-  /** ALBUM-01 */
   get: (matchId: number) => Promise<Album>;
-  /** MATCH-03에서 여행 일정만 읽는다. */
   getTrip: (matchId: number) => Promise<TripRange | null>;
+  getMatchContext?: (matchId: number) => Promise<AlbumContext>;
 }
+
+const getMatchContext = (matchId: number) =>
+  apiRequest<AlbumContext>(`matches/${matchId}`);
 
 export const albumApi: AlbumApi = {
   get: (matchId) => apiRequest<Album>(`matches/${matchId}/album`),
-  getTrip: async (matchId) => {
-    const match = await apiRequest<{ trip: TripRange | null }>(
-      `matches/${matchId}`,
-    );
-    return match.trip;
-  },
+  getMatchContext,
+  getTrip: async (matchId) => (await getMatchContext(matchId)).trip,
 };

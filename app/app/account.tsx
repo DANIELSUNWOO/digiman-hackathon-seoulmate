@@ -80,7 +80,12 @@ export default function Account() {
 
   return (
     <Screen>
-      <AppBar title={ko ? "계정" : "アカウント"} language={language} />
+      <AppBar
+        title={ko ? "계정" : "アカウント"}
+        language={language}
+        backLabel={ko ? "뒤로" : "戻る"}
+        onBack={router.canGoBack() ? () => router.back() : undefined}
+      />
 
       {notice && (
         <View style={s.section}>

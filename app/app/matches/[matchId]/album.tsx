@@ -22,7 +22,7 @@ export default function MatchAlbum(): ReactElement | null {
 
   return (
     <ReportEntry
-      key={matchId}
+      key={JSON.stringify([session.user.id, session.access_token, matchId])}
       matchId={matchId}
       accountId={session.user.id}
       token={session.access_token}

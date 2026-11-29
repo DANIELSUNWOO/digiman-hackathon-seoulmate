@@ -7,11 +7,13 @@ import {
   useRouter,
 } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   useOnboardingBackHandler,
   useOnboardingDismiss,
 } from "../../src/features/onboarding/navigation";
+import { AgeRangeSliderView } from "../../src/features/onboarding/AgeRangeSliderView";
+import { defaultPreferenceGender } from "../../src/features/onboarding/defaultSelections";
 import {
   clearPreferenceDraft,
   getPreferenceDraft,
@@ -20,7 +22,6 @@ import {
   type PreferenceSelection,
 } from "../../src/features/preferences/draft";
 import {
-  AGE_GROUPS,
   samePreference,
   type GenderPreference,
   type Preference,
@@ -37,21 +38,26 @@ import {
   ProgressTracker,
   Screen,
   ScreenFooter,
+  useFontFamily,
 } from "../../src/ui";
 const genders: { value: GenderPreference; label: string }[] = [
-  { value: "ANY", label: "こだわらない" },
-
   { value: "FEMALE", label: "女性" },
   { value: "MALE", label: "男性" },
+  { value: "ANY", label: "こだわらない" },
 ];
 const empty: PreferenceSelection = { genderPref: null, ageGroups: [] };
 export default function PreferencesScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const origin = from === "account" || from === "explore" ? from : "onboarding";
+  const origin =
+    from === "account" || from === "my" || from === "explore"
+      ? from
+      : "onboarding";
   const router = useRouter(),
     navigation = useNavigation(),
     dismiss = useOnboardingDismiss();
   const { session, load, flow, ready, busy: sessionBusy } = useSession();
+  const mediumFont = useFontFamily("medium", "ja");
+  const boldFont = useFontFamily("bold", "ja");
   const userId = session?.user.id ?? "",
     token = session?.access_token ?? "";
   const [status, setStatus] = useState<
@@ -108,7 +114,11 @@ export default function PreferencesScreen() {
           const saved = discard.current ? null : getPreferenceDraft(userId);
           discard.current = false;
           const baseline = saved ? saved.original : value,
-            chosen = saved ? saved.selection : (value ?? empty);
+            previous = saved ? saved.selection : (value ?? empty);
+          const chosen = {
+            ...previous,
+            genderPref: defaultPreferenceGender(previous.genderPref),
+          };
           setOriginal(baseline);
           setSelection(chosen);
           setPreferenceDraft(userId, { original: baseline, selection: chosen });
@@ -147,11 +157,13 @@ export default function PreferencesScreen() {
     controller.current?.abort();
     saving.current = false;
     dismiss(
-      origin === "account"
-        ? "/account"
-        : origin === "explore"
-          ? "/explore"
-          : "/(onboarding)/tags?from=onboarding",
+      origin === "my"
+        ? "/(tabs)/my"
+        : origin === "account"
+          ? "/account"
+          : origin === "explore"
+            ? "/explore"
+            : "/(onboarding)/tags?from=onboarding",
     );
     return true;
   }
@@ -209,7 +221,8 @@ export default function PreferencesScreen() {
           return;
         }
         clearPreferenceDraft(userId);
-        if (origin === "account") dismiss("/account");
+        if (origin === "my") dismiss("/(tabs)/my");
+        else if (origin === "account") dismiss("/account");
         else if (origin === "explore") dismiss("/explore");
         else router.replace("/(onboarding)/trip?from=onboarding");
         return;
@@ -247,19 +260,27 @@ export default function PreferencesScreen() {
   if (!o.profile) return <Redirect href="/(onboarding)/profile" />;
   if (!o.tags) return <Redirect href="/(onboarding)/tags" />;
   return (
-    <Screen>
-      <AppBar language="ja" onBack={back} />
-      <ProgressTracker
-        steps={["本人確認", "基本情報", "好み", "条件", "日程"]}
-        currentIndex={3}
+    <Screen contentStyle={styles.content}>
+      <AppBar
+        title={origin === "onboarding" ? undefined : "マッチング条件を編集"}
         language="ja"
+        onBack={back}
       />
-      <Label title language="ja">
-        どんなメイトがいいですか？
-      </Label>
-      <Label tone="desc" language="ja">
-        希望する条件を選んでください。
-      </Label>
+      {origin === "onboarding" && (
+        <ProgressTracker
+          steps={["本人確認", "基本情報", "好み", "条件", "日程"]}
+          currentIndex={3}
+          language="ja"
+        />
+      )}
+      <View style={styles.headingBlock}>
+        <Label title language="ja">
+          どんなメイトがいいですか？
+        </Label>
+        <Label tone="desc" language="ja">
+          希望する条件を選んでください。
+        </Label>
+      </View>
       {status === "loading" ? (
         <LoadingSkeleton shape="chips" label="条件を読み込み中" />
       ) : status === "error" ? (
@@ -270,53 +291,68 @@ export default function PreferencesScreen() {
           onPress={() => setRetry((x) => x + 1)}
         />
       ) : (
-        <>
-          <Label weight="bold" language="ja">
-            メイトの性別
-          </Label>
-          <View style={styles.chips}>
-            {[
-              ...genders,
-              ...(original?.genderPref === "SAME"
-                ? [{ value: "SAME" as const, label: "同性（保存済み）" }]
-                : []),
-            ].map((g) => (
-              <Chip
-                key={g.value}
-                language="ja"
-                label={g.label}
-                selected={selection.genderPref === g.value}
-                disabled={status !== "ready"}
-                onPress={() => change({ ...selection, genderPref: g.value })}
-              />
-            ))}
+        <View style={styles.sections}>
+          <View style={styles.sectionBlock}>
+            <Label weight="bold" language="ja">
+              メイトの性別
+            </Label>
+            <View style={styles.segBar}>
+              {genders.map((g) => {
+                const selected = selection.genderPref === g.value;
+                return (
+                  <Pressable
+                    key={g.value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    disabled={status !== "ready"}
+                    onPress={() =>
+                      change({ ...selection, genderPref: g.value })
+                    }
+                    style={[styles.segItem, selected && styles.segItemSelected]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.segText,
+                        { fontFamily: selected ? boldFont : mediumFont },
+                        selected && styles.segTextSelected,
+                      ]}
+                    >
+                      {g.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {original?.genderPref === "SAME" && (
+              <View style={styles.chips}>
+                <Chip
+                  language="ja"
+                  label="同性（保存済み）"
+                  selected={selection.genderPref === "SAME"}
+                  disabled={status !== "ready"}
+                  onPress={() => change({ ...selection, genderPref: "SAME" })}
+                />
+              </View>
+            )}
           </View>
-          <Label weight="bold" language="ja">
-            年齢層
-          </Label>
-          <Label variant="desc" tone="desc" language="ja">
-            複数選択できます。18〜19歳は20代に含まれます。
-          </Label>
-          <View style={styles.chips}>
-            {AGE_GROUPS.map((age) => (
-              <Chip
-                key={age}
-                language="ja"
-                label={age === 50 ? "50代以上" : `${age}代`}
-                selected={selection.ageGroups.includes(age)}
-                disabled={status !== "ready"}
-                onPress={() =>
-                  change({
-                    ...selection,
-                    ageGroups: selection.ageGroups.includes(age)
-                      ? selection.ageGroups.filter((x) => x !== age)
-                      : [...selection.ageGroups, age],
-                  })
-                }
-              />
-            ))}
+
+          <View style={styles.sectionBlock}>
+            <Label weight="bold" language="ja">
+              年齢層
+            </Label>
+            <Label variant="desc" tone="desc" language="ja">
+              ハンドルを動かすか年齢層をタップして選択できます。18〜19歳は20代に含まれます。
+            </Label>
+            <AgeRangeSliderView
+              selectedGroups={selection.ageGroups}
+              disabled={status !== "ready"}
+              onChangeGroups={(groups) =>
+                change({ ...selection, ageGroups: groups })
+              }
+            />
           </View>
-        </>
+        </View>
       )}
       {!!error && <ErrorNotice language="ja">{error}</ErrorNotice>}
       {conflict && (
@@ -348,5 +384,50 @@ export default function PreferencesScreen() {
   );
 }
 const styles = StyleSheet.create({
+  content: {
+    gap: theme.space.lg,
+  },
+  headingBlock: {
+    gap: theme.space.xs,
+  },
+  sections: {
+    gap: theme.space.xl,
+  },
+  sectionBlock: {
+    gap: theme.space.sm,
+  },
+  segBar: {
+    flexDirection: "row",
+    backgroundColor: theme.color.fillNormal,
+    borderRadius: 14,
+    padding: 3,
+    gap: 2,
+  },
+  segItem: {
+    flex: 1,
+    minHeight: theme.size.touchMin,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  segItemSelected: {
+    backgroundColor: theme.color.surface,
+    shadowColor: "#001B37",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  segText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: theme.color.labelDesc,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  segTextSelected: {
+    color: theme.color.labelNormal,
+  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
 });

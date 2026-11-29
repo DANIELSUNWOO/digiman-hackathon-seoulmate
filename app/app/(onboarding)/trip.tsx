@@ -27,7 +27,7 @@ export default function TripRoute() {
   if (!o.profile) return <Redirect href="/(onboarding)/profile" />;
   if (!o.tags) return <Redirect href="/(onboarding)/tags" />;
   if (!o.preferences) return <Redirect href="/(onboarding)/preferences" />;
-  const origin = from === "account" ? "account" : "onboarding";
+  const origin = from === "account" || from === "my" ? "account" : "onboarding";
   const owned = () =>
     navigation.isFocused() && flow?.snapshot().session?.user.id === id;
   return (
@@ -39,9 +39,11 @@ export default function TripRoute() {
       isCurrentAccount={owned}
       onBack={() =>
         dismiss(
-          origin === "account"
-            ? "/account"
-            : "/(onboarding)/preferences?from=onboarding",
+          from === "my"
+            ? "/(tabs)/my"
+            : origin === "account"
+              ? "/account"
+              : "/(onboarding)/preferences?from=onboarding",
         )
       }
       refresh={async () => {
@@ -57,7 +59,8 @@ export default function TripRoute() {
       }}
       onDone={(source) => {
         if (!owned()) return;
-        if (source === "account") dismiss("/account");
+        if (from === "my") dismiss("/(tabs)/my");
+        else if (source === "account") dismiss("/account");
         else dismiss("/(tabs)");
       }}
     />

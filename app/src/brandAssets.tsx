@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import Svg, {
   Circle,
   ClipPath,
@@ -20,6 +21,10 @@ export function LogoMark({
 }) {
   const strokeColor =
     variant === "white" ? theme.color.surface : theme.color.brand;
+  const background =
+    variant === "white" ? theme.color.brand : theme.color.surface;
+  const pin =
+    "M33.5 10.6a4.7 4.7 0 0 1 9.4 0c0 3-2.4 5.3-3.5 6.4q-1.2 1.15-2.4 0c-1.1-1.1-3.5-3.4-3.5-6.4z";
   return (
     <Svg
       width={size}
@@ -35,8 +40,55 @@ export function LogoMark({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Circle cx={38.2} cy={11.5} r={3.9} fill={theme.color.accent} />
+      {size <= 24 ? (
+        <Circle cx={38.2} cy={11.5} r={3.9} fill={theme.color.accent} />
+      ) : (
+        <G transform="translate(-3 -5.2)">
+          <Path
+            d={pin}
+            fill="none"
+            stroke={background}
+            strokeWidth={2.2}
+            strokeLinejoin="round"
+          />
+          <Path d={pin} fill={theme.color.accent} />
+          <Circle cx={38.2} cy={10.6} r={1.6} fill={background} />
+        </G>
+      )}
     </Svg>
+  );
+}
+
+export function BrandWordmark({
+  language,
+  size,
+  color = theme.color.labelNormal,
+}: {
+  language: "ko" | "ja";
+  size: number;
+  color?: string;
+}) {
+  const name = language === "ko" ? "서울메이트" : "ソウルメイト";
+  const margins = [-0.187, -0.035, -0.025, -0.176, -0.44];
+  return (
+    <Text
+      accessibilityLabel={name}
+      style={{
+        color,
+        fontSize: size,
+        fontFamily:
+          language === "ko" ? "Cafe24Ssurround" : "ZenMaruGothic_900Black",
+        includeFontPadding: false,
+      }}
+    >
+      {language === "ko"
+        ? name
+        : [...name].map((char, i) => (
+            <Text key={i} style={{ letterSpacing: (margins[i] ?? 0) * size }}>
+              {char}
+            </Text>
+          ))}
+    </Text>
   );
 }
 
@@ -189,19 +241,21 @@ export function SplashArcSlogan({
   fontFamily: string;
   color?: string;
 }) {
+  // Native TextPath inherits font attributes from its parent Text.
   return (
-    <Svg width={290} height={54} viewBox="0 0 290 54" accessible={false}>
+    <Svg width={270} height={66} viewBox="0 0 280 64" accessible={false}>
       <Defs>
-        <Path id="splashSloganArc" d="M 16 46 Q 145 10 274 46" />
+        <Path id="splashSloganArc" d="M8 60 Q140 0 272 60" />
       </Defs>
       <SvgText
         fill={color}
         fontFamily={fontFamily}
-        fontSize={16}
+        fontSize={17}
         fontWeight="700"
-        letterSpacing={1.2}
+        letterSpacing={1.5}
+        textAnchor="middle"
       >
-        <TextPath href="#splashSloganArc" startOffset="50%" textAnchor="middle">
+        <TextPath href="#splashSloganArc" startOffset="50%">
           {text}
         </TextPath>
       </SvgText>

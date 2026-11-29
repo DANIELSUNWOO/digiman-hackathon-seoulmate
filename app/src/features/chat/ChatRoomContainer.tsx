@@ -124,6 +124,7 @@ export function ChatRoomContainer({
     matchId,
     confirm: (_language, accept, onCancel) =>
       setPending({ scope, accept, cancel: onCancel, visible: true }),
+    onOpenAlbum: () => navigate(() => router.push(`/matches/${matchId}/album`)),
     onBack: () =>
       navigate(() =>
         router.canGoBack() ? router.back() : router.replace("/(tabs)"),

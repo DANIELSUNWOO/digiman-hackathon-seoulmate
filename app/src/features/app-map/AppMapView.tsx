@@ -16,13 +16,20 @@ const DEFAULT_HEIGHT = 220;
 export function AppMapView({
   height = DEFAULT_HEIGHT,
   language = "ko",
+  cornerRadius = theme.radius.cardSub,
+  showLocateButton = true,
   ...map
 }: AppMapViewProps): ReactElement {
   const [NativeMap] = useState(loadNativeMap);
   return (
-    <View style={[styles.frame, { height }]}>
+    <View style={[styles.frame, { height, borderRadius: cornerRadius }]}>
       {NativeMap ? (
-        <LiveMap {...map} language={language} NativeMap={NativeMap} />
+        <LiveMap
+          showLocateButton={showLocateButton}
+          {...map}
+          language={language}
+          NativeMap={NativeMap}
+        />
       ) : (
         <Placeholder language={language} />
       )}
@@ -31,16 +38,26 @@ export function AppMapView({
 }
 
 interface LiveMapProps extends Omit<NativeMapProps, "myPosition"> {
+  showLocateButton: boolean;
   NativeMap: ComponentType<NativeMapProps>;
 }
 
-function LiveMap({ NativeMap, ...map }: LiveMapProps): ReactElement {
+function LiveMap({
+  NativeMap,
+  showLocateButton,
+  ...map
+}: LiveMapProps): ReactElement {
   const me = useMyPosition();
   return (
     <>
       <NativeMap {...map} myPosition={me.position} />
       {me.problem && <MapMessage language={map.language} text={me.problem} />}
-      <LocateButton label={strings[map.language].locate} onPress={me.locate} />
+      {showLocateButton && (
+        <LocateButton
+          label={strings[map.language].locate}
+          onPress={me.locate}
+        />
+      )}
     </>
   );
 }

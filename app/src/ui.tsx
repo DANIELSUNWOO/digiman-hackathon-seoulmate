@@ -39,6 +39,7 @@ import {
 import {
   SafeAreaInsetsContext,
   SafeAreaView,
+  type Edge,
 } from "react-native-safe-area-context";
 import { theme as t } from "./theme";
 import { useRole } from "./state";
@@ -130,10 +131,12 @@ export function Screen({
   children,
   contentStyle,
   backgroundColor,
+  safeAreaEdges = ["top", "bottom", "left", "right"],
 }: {
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   backgroundColor?: string;
+  safeAreaEdges?: readonly Edge[];
 }) {
   const viewportRef = useRef<ViewHandle | null>(null);
   const scrollRef = useRef<ScrollViewHandle | null>(null);
@@ -323,7 +326,7 @@ export function Screen({
   return (
     <SafeAreaView
       style={[s.screen, backgroundColor ? { backgroundColor } : null]}
-      edges={["top", "bottom", "left", "right"]}
+      edges={safeAreaEdges}
     >
       {Platform.OS === "ios" ? (
         <KeyboardAvoidingView behavior="padding" style={s.flex}>

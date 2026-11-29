@@ -150,6 +150,8 @@ class MapBrowseIntegrationTest {
         assertThat(first.selectedCount()).isZero();
         assertThat(first.myMatchId()).isNull();
         assertThat(ids(recommended)).doesNotContain(b2, f1);
+        // 카드 「好みNつ一致」 = 정렬에 쓴 겹치는 취향 수 그대로
+        assertThat(recommended.items()).extracting(MapCard::commonTasteCount).containsExactly(3, 3, 1);
 
         assertThat(ids(mapBrowseService.browse(t.getId(), "PINS_ASC", null, null, null, 50))).containsExactly(a1, b1, a2);
         assertThat(ids(mapBrowseService.browse(t.getId(), "PINS_DESC", null, null, null, 50))).containsExactly(a2, b1, a1);
@@ -335,6 +337,14 @@ class MapBrowseIntegrationTest {
         // 취향 점수(세부 → 항목) 먼저, 점수가 같으면 동네가 맞는 지도가 앞 (mapId 가 더 커도)
         assertThat(ids(all)).containsExactly(seongsuMap, yeonnamMap, otherMap);
         assertThat(all.items().getFirst().area().name()).isEqualTo("聖水");
+        assertThat(all.items()).extracting(MapCard::commonTasteCount).containsExactly(1, 0, 0);
+
+        // T-11b 「共通の好み」: 카드 숫자와 같은 규칙. 여행자의 세부(노포)가 메이트의 항목(로컬 식당)으로 묶이고,
+        // 이름은 여행자 언어(일본어), 동네(성수·연남)는 넣지 않는다
+        assertThat(mapBrowseService.preview(t.getId(), seongsuMap).commonTastes())
+                .extracting(MapBrowseService.CommonTaste::tagId, MapBrowseService.CommonTaste::name)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(localFood.getId(), "ローカル食堂"));
+        assertThat(mapBrowseService.preview(t.getId(), yeonnamMap).commonTastes()).isEmpty();   // 동네만 맞음
         assertThat(all.areas()).extracting(MapBrowseService.AreaCount::name, MapBrowseService.AreaCount::mapCount)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("聖水", 2L), org.assertj.core.groups.Tuple.tuple("延南洞", 1L));
 

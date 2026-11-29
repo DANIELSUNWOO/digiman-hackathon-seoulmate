@@ -37,6 +37,9 @@ class UserRegisterIntegrationTest {
         var me = userService.me(mate);
         assertThat(me.onboarding().verified()).isTrue();      // 앱은 본인 인증 단계를 건너뛰고 프로필로 간다
         assertThat(me.verifyStatus()).isEqualTo("VERIFIED");
+        // C-02 가입일 = 회원 등록 시각 (KST, +09:00)
+        assertThat(me.joinedAt()).isNotNull();
+        assertThat(me.joinedAt().getOffset().getTotalSeconds()).isEqualTo(9 * 3600);
     }
 
     @Test

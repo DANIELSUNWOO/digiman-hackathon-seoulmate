@@ -5,6 +5,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import server.global.common.Times;
 import server.global.config.PolicyProperties;
 import server.global.error.ApiException;
 import server.global.error.ErrorCode;
@@ -94,7 +95,8 @@ public class UserService {
         return new UserDtos.MeResponse(userId, email, u.getCountry(), u.getRole().name(), u.getLanguage(),
                 u.getNickname(), u.getGender() == null ? null : u.getGender().name(), u.getBirthYear(), u.ageGroup(today),
                 u.getProfileImageUrl(), u.getBio(), u.getVerifyStatus().name(),
-                tagService.mine(userId, u.getLanguage()), onboarding, slots, capacity);
+                tagService.mine(userId, u.getLanguage()), onboarding, slots, capacity,
+                Times.kst(u.getCreatedAt()));
     }
 
     @Transactional(readOnly = true)

@@ -22,6 +22,8 @@ export interface DuplicateGuard {
   isSaved: (next: Attempt) => Promise<boolean>;
   /** 서버가 저장했는지 알 수 없는 요청 */
   remember: (sent: SentAttempt) => void;
+  /** 저장돼 있다고 확인한 기록만 버린다. 아직 확인하지 못한 요청은 남긴다. */
+  forgetConfirmed: () => void;
 }
 
 /**
@@ -60,6 +62,9 @@ export function createDuplicateGuard(
     },
     remember: (sent) => {
       unsure = sent;
+    },
+    forgetConfirmed: () => {
+      confirmed = [];
     },
   };
 }

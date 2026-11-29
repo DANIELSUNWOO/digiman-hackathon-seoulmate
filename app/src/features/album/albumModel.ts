@@ -49,14 +49,15 @@ export interface AlbumHeading {
 
 /**
  * 서버의 제목 기본값은 한국어 지도 이름이라 "누구의 서울, 며칠"로 바꿔 보여 준다.
- * 따로 정한 제목(지도 이름과 다름)은 그대로 둔다.
+ * 따로 정한 제목(지도 이름과 다름)은 그대로 둔다. 지도 정보가 없으면 비교할 수
+ * 없어 저장한 제목을 쓴다.
  */
 export function albumHeading(
   { title, map, traveler }: Album,
   days: number | null,
   lang: ViewerLang,
 ): AlbumHeading {
-  const custom = Boolean(title && map && title !== map.title);
+  const custom = Boolean(title && title !== map?.title);
   if (!custom && traveler)
     return { title: strings[lang].tripTitle(traveler.nickname, days), lang };
   return title ? { title, lang: "ko" } : { title: strings[lang].title, lang };

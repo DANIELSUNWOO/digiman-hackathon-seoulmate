@@ -34,7 +34,7 @@ export function AddSpotFlow({
   const [adding, setAdding] = useState(false);
   // 저장에 성공하기 전까지 같은 함수를 써야 같은 스팟이 두 번 생기지 않는다.
   const [submit, setSubmit] = useState(() => createSpotSubmit(api, mapId));
-  // 올린 사진 URL을 다음 스팟과 나눠 쓰지 않고, 지운 스팟을 저장된 것으로 기억하지 않게 한다.
+  // 저장한 뒤에는 올린 사진 URL을 다음 스팟과 나눠 쓰지 않게 새로 만든다.
   const renewSubmit = (): void => setSubmit(() => createSpotSubmit(api, mapId));
   // 응답을 못 받은 저장이 들어갔을 수 있어 돌아올 때마다 다시 불러온다.
   const showHub = (): void => {
@@ -67,11 +67,11 @@ export function AddSpotFlow({
           onSearch={() => setAdding(true)}
           // 연 화면에서 지울 수 있다.
           onOpenSpot={(spotId) => {
-            renewSubmit();
+            submit.forgetSaved();
             onOpenSpot(spotId);
           }}
           onRemoved={() => {
-            renewSubmit();
+            submit.forgetSaved();
             map.reload();
           }}
           onPickPreviews={onPickPreviews}

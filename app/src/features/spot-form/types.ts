@@ -34,3 +34,11 @@ export type SubmitSpot = (
   input: SpotInput,
   onProgress: (progress: SaveProgress) => void,
 ) => Promise<void>;
+
+export type SubmitNewSpot = SubmitSpot & {
+  /**
+   * 등록한 스팟이 지워질 수 있을 때 부른다. 확인한 저장과 올린 사진은 잊고,
+   * 결과를 모르는 저장은 계속 확인한다.
+   */
+  forgetSaved: () => void;
+};

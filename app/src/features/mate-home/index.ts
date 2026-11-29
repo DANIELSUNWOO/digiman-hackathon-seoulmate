@@ -10,6 +10,7 @@ export { MateHomeScreen } from "./MateHomeScreen";
 export { MyMapsScreen } from "./MyMapsScreen";
 export { PageFooter } from "./PageFooter";
 export { PreviewSelectScreen } from "./PreviewSelectScreen";
+export { spotMarkers } from "./spotMarkers";
 export { parseMapId, useBackOr } from "./routing";
 export { StatusPill } from "./StatusPill";
 export type { MapSpot } from "./types";

@@ -2,6 +2,7 @@
 import type { ReactElement } from "react";
 import { StyleSheet } from "react-native";
 import { Screen } from "../../ui";
+import type { MapMarker } from "../app-map";
 import {
   PlaceSearch,
   type PlaceResult,
@@ -15,6 +16,8 @@ export interface SpotLocationScreenProps {
   api?: PlaceSearchApi;
   /** 이미 추가한 곳 */
   isAdded?: (place: PlaceResult) => boolean;
+  /** 확인 시트의 지도에 함께 보일 등록한 스팟 */
+  registered?: readonly MapMarker[];
   onBack: () => void;
   /** 확인 시트가 닫힌 뒤 한 번 불린다. 저장은 하지 않는다. */
   onPicked: (location: SpotLocation) => void;
@@ -23,6 +26,7 @@ export interface SpotLocationScreenProps {
 export function SpotLocationScreen({
   api,
   isAdded,
+  registered,
   onBack,
   onPicked,
 }: SpotLocationScreenProps): ReactElement {
@@ -35,7 +39,7 @@ export function SpotLocationScreen({
         isAdded={isAdded}
         onSelect={spot.select}
       />
-      <SpotConfirmSheet spot={spot} />
+      <SpotConfirmSheet spot={spot} registered={registered} />
     </Screen>
   );
 }

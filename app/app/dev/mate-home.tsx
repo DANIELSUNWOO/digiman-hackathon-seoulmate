@@ -153,6 +153,7 @@ function DevScreen({ api, view, onView }: DevScreenProps) {
         onOpenMap={showDetail}
         onAddSpot={(mapId) => onView({ name: "addSpot", mapId })}
         onPickPreviews={(mapId) => onView({ name: "previews", mapId })}
+        onOpenChats={(mapId) => router.push(`/chats?mapId=${mapId}`)}
       />
     );
   if (view.name === "new")
@@ -207,6 +208,7 @@ function DevDetail({
   onView,
 }: Omit<DevScreenProps, "view"> & { mapId: number }) {
   const showMaps = () => onView({ name: "maps" });
+  const router = useRouter();
   return (
     <MapDetailScreen
       api={api}
@@ -215,6 +217,7 @@ function DevDetail({
       onAddSpot={() => onView({ name: "addSpot", mapId })}
       onOpenSpot={(spotId) => onView({ name: "spot", mapId, spotId })}
       onPickPreviews={() => onView({ name: "previews", mapId })}
+      onOpenChats={() => router.push(`/chats?mapId=${mapId}`)}
       onEdit={() => onView({ name: "edit", mapId })}
       onDeleted={showMaps}
     />

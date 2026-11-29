@@ -14,6 +14,7 @@ export interface MyMapListProps {
   onOpenMap: (mapId: number) => void;
   onAddSpot: (mapId: number) => void;
   onPickPreviews: (mapId: number) => void;
+  onOpenChats: (mapId: number) => void;
 }
 
 export function MyMapList({
@@ -22,6 +23,7 @@ export function MyMapList({
   onOpenMap,
   onAddSpot,
   onPickPreviews,
+  onOpenChats,
 }: MyMapListProps): ReactElement {
   const [picked, setPicked] = useState<MapTab | null>(null);
   const swipe = useCallback(
@@ -55,6 +57,7 @@ export function MyMapList({
           onOpen={() => onOpenMap(map.mapId)}
           onAddSpot={() => onAddSpot(map.mapId)}
           onPickPreviews={() => onPickPreviews(map.mapId)}
+          onOpenChats={() => onOpenChats(map.mapId)}
         />
       ))}
     </SwipeArea>

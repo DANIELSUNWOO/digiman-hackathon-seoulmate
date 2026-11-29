@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../../theme";
 import { Label, TextLink, useFontFamily } from "../../ui";
 import type { MateHomeApi } from "./api";
+import { ChatListButton } from "./ChatListButton";
 import { DeleteMap } from "./DeleteMap";
 import { PublishSteps } from "./PublishSteps";
 import { strings } from "./strings";
@@ -17,29 +18,34 @@ export interface DetailActionsProps {
   locked: boolean;
   onAddSpot: () => void;
   onPickPreviews: () => void;
+  onOpenChats: () => void;
   onEdit: () => void;
   onDeleted: () => void;
 }
 
 export function DetailActions(props: DetailActionsProps): ReactElement {
-  const { map, locked, onAddSpot, onPickPreviews } = props;
+  const { map, locked, onAddSpot, onPickPreviews, onOpenChats } = props;
   return (
     <View style={styles.actions}>
       {map.isPublic ? (
-        <View style={styles.row}>
-          {/* 여행 중인 여행자가 있어도 새 스팟 추가는 된다. */}
-          <ActionButton
-            icon={MapPin}
-            label={strings.addSpot}
-            onPress={onAddSpot}
-          />
-          {!locked && (
+        <View style={styles.published}>
+          <View style={styles.row}>
+            {/* 여행 중인 여행자가 있어도 새 스팟 추가는 된다. */}
             <ActionButton
-              icon={Eye}
-              label={strings.changePreviews}
-              onPress={onPickPreviews}
+              icon={MapPin}
+              label={strings.addSpot}
+              onPress={onAddSpot}
             />
-          )}
+            {!locked && (
+              <ActionButton
+                icon={Eye}
+                label={strings.changePreviews}
+                onPress={onPickPreviews}
+              />
+            )}
+          </View>
+          {/* 디자인은 공개 중인 지도에만 둔다. */}
+          <ChatListButton placement="page" onPress={onOpenChats} />
         </View>
       ) : (
         <PublishSteps
@@ -110,6 +116,7 @@ function ActionButton({
 
 const styles = StyleSheet.create({
   actions: { gap: theme.space.md },
+  published: { gap: theme.space.sm },
   row: { flexDirection: "row", gap: theme.space.sm },
   manage: {
     flexDirection: "row",

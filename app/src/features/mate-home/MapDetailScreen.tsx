@@ -19,6 +19,7 @@ export interface MapDetailScreenProps {
   onAddSpot: () => void;
   onOpenSpot: (spotId: number) => void;
   onPickPreviews: () => void;
+  onOpenChats: () => void;
   onEdit: () => void;
   onDeleted: () => void;
 }

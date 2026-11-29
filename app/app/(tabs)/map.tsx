@@ -12,6 +12,7 @@ export default function Map() {
         onOpenMap={(mapId) => router.push(`/maps/${mapId}`)}
         onAddSpot={(mapId) => router.push(`/maps/${mapId}/spots/new`)}
         onPickPreviews={(mapId) => router.push(`/maps/${mapId}/previews`)}
+        onOpenChats={(mapId) => router.push(`/chats?mapId=${mapId}`)}
       />
     );
   return (

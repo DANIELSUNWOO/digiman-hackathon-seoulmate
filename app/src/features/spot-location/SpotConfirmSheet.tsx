@@ -3,23 +3,36 @@ import type { ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
 import { BottomSheet, Button, Label } from "../../ui";
+import { AppMapView, type MapMarker } from "../app-map";
 import { placeDetail } from "../place-search";
 import { strings } from "./strings";
-import type { SpotDraft } from "./useSpotDraft";
+import type { DraftPlace, SpotDraft } from "./useSpotDraft";
 
 export interface SpotConfirmSheetProps {
   spot: SpotDraft;
+  /** 이 지도에 이미 있는 스팟의 핀 */
+  registered?: readonly MapMarker[];
+}
+
+/** 이미 있는 핀에 고른 장소를 다음 번호로 더한다. */
+function withDraft(
+  registered: readonly MapMarker[],
+  { name, lat, lng }: DraftPlace,
+): MapMarker[] {
+  const next = { id: "draft", title: name, lat, lng };
+  return [...registered, { ...next, order: registered.length + 1 }];
 }
 
 export function SpotConfirmSheet({
   spot,
+  registered = [],
 }: SpotConfirmSheetProps): ReactElement {
   const { draft, visible, confirm, cancel, dismissed } = spot;
   const detail = draft ? placeDetail(draft) : "";
   return (
     <BottomSheet visible={visible} onClose={cancel} onDismissed={dismissed}>
       {draft && (
-        // 공용 시트는 항목 사이 간격이 없다. 지도 미리보기는 MapView(Q-02)가 생기면 넣는다.
+        // 공용 시트는 항목 사이 간격이 없다.
         <View style={styles.content}>
           <View style={styles.heading}>
             <Label center variant="sheetTitle" language="ko">
@@ -30,6 +43,13 @@ export function SpotConfirmSheet({
                 {detail}
               </Label>
             )}
+          </View>
+          <View style={styles.map}>
+            <AppMapView
+              language="ko"
+              center={draft}
+              markers={withDraft(registered, draft)}
+            />
           </View>
           <Button label={strings.confirm} language="ko" onPress={confirm} />
           <Button
@@ -46,5 +66,6 @@ export function SpotConfirmSheet({
 
 const styles = StyleSheet.create({
   content: { gap: theme.space.sm },
-  heading: { gap: theme.space.xs, marginBottom: theme.space.md },
+  heading: { gap: theme.space.xs, marginBottom: theme.space.xs },
+  map: { marginBottom: theme.space.sm },
 });

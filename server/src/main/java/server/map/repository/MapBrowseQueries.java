@@ -44,6 +44,15 @@ public interface MapBrowseQueries extends Repository<SecretMap, Long> {
             "from Spot s where s.mapId in :mapIds group by s.mapId")
     List<Object[]> countSpotsByMap(@Param("mapIds") Collection<Long> mapIds);
 
+    /**
+     * 목록 카드 사진(MAP-07 previewPhotos)용: 공개 스팟의 사진만, 지도 → 스팟 순서(MAP-08 과 같음) → 사진 순서로.
+     * 비공개 스팟 사진과 방문 인증 사진(spot_visits)은 읽지 않는다. 결과: [mapId, spotId, url]
+     */
+    @Query("select s.mapId, s.id, p.url from SpotPhoto p join p.spot s " +
+            "where s.mapId in :mapIds and s.preview = true " +
+            "order by s.mapId, s.sortOrder, s.id, p.sortOrder, p.id")
+    List<Object[]> previewPhotosOf(@Param("mapIds") Collection<Long> mapIds);
+
     /** 지도별 코스로 선택된 누적 횟수 (인기순, 카드의 "♥ n人が選択"). 결과: [mapId, count] */
     @Query("select m.courseMapId, count(m) from Match m where m.courseMapId in :mapIds group by m.courseMapId")
     List<Object[]> countSelectedByMap(@Param("mapIds") Collection<Long> mapIds);

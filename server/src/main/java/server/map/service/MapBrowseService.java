@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -160,14 +161,36 @@ public class MapBrowseService {
 
         Map<Long, SecretMap> mapById = candidateMaps.stream()
                 .collect(Collectors.toMap(SecretMap::getId, Function.identity()));
+        Map<Long, List<String>> photosByMap = previewPhotos(result.items().stream().map(Candidate::mapId).toList());
         List<MapCard> cards = result.items().stream()
                 .map(c -> new MapCard(c.mapId(), title(mapById.get(c.mapId())),
                         UserSummary.of(mateById.get(c.mateId()), today), c.pinCount(),
                         Times.kst(c.updatedAt()), c.selectedCount(), myMatchByMap.get(c.mapId()),
-                        tags.areaView(c.areaTagId(), lang)))
+                        tags.areaView(c.areaTagId(), lang),
+                        photosByMap.getOrDefault(c.mapId(), List.of())))
                 .toList();
         EmptyReason empty = result.totalCount() == 0 ? EmptyReason.NO_MAP_IN_RANGE : null;
         return new MapBrowseResponse(cards, result.totalCount(), empty, result.page(), result.hasNext(), areas);
+    }
+
+    /**
+     * 카드 사진: 공개 스팟마다 첫 사진 1장, 스팟 순서대로 (MAP-08 각 공개 스팟의 photos[0] 과 같다).
+     * 사진 없는 스팟은 건너뛰고 다른 사진으로 채우지 않는다 → 지도마다 0~2장.
+     * 이번 페이지의 지도들을 쿼리 한 번으로 읽는다 (지도마다 따로 조회하지 않는다).
+     */
+    private Map<Long, List<String>> previewPhotos(List<Long> mapIds) {
+        if (mapIds.isEmpty()) return Map.of();
+        int limit = policy.mapPreviewSpots();
+        Map<Long, List<String>> out = new HashMap<>();
+        Set<Long> seenSpots = new HashSet<>();
+        for (Object[] row : queries.previewPhotosOf(mapIds)) {
+            Long mapId = (Long) row[0];
+            Long spotId = (Long) row[1];
+            if (!seenSpots.add(spotId)) continue;                         // 스팟당 첫 사진만
+            List<String> photos = out.computeIfAbsent(mapId, k -> new ArrayList<>());
+            if (photos.size() < limit) photos.add((String) row[2]);
+        }
+        return out;
     }
 
     /** 지도마다 스팟 가운데 위치에서 가장 가까운 동네(AREA 태그 id) */
@@ -342,7 +365,8 @@ public class MapBrowseService {
     }
 
     public record MapCard(Long mapId, LocalizedText title, UserSummary mate, long pinCount,
-                          OffsetDateTime lastUpdatedAt, long selectedCount, Long myMatchId, AreaView area) {
+                          OffsetDateTime lastUpdatedAt, long selectedCount, Long myMatchId, AreaView area,
+                          List<String> previewPhotos) {
     }
 
     public record MapBrowseResponse(List<MapCard> items, long totalCount, EmptyReason emptyReason,

@@ -1,5 +1,8 @@
 package server.map;
 
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,7 +42,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,6 +69,7 @@ class MapBrowseIntegrationTest {
     @Autowired MatchRepository matchRepository;
     @Autowired BlockRepository blockRepository;
     @Autowired TagRepository tagRepository;
+    @Autowired EntityManagerFactory entityManagerFactory;
 
     private final LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
     private final LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
@@ -235,6 +241,71 @@ class MapBrowseIntegrationTest {
 
     private MatchPreference pref(User t) {
         return preferenceRepository.findById(t.getId()).orElseThrow();
+    }
+
+    /** 스팟 하나: 순서, 공개 여부, 사진들 */
+    private record SpotSpec(int order, boolean preview, String... photos) {}
+
+    /** 스팟을 specs 순서대로 저장한다 (저장 순서와 sortOrder 를 다르게 줘서 정렬 기준을 확인할 수 있게) */
+    private Long photoMap(User mate, String title, SpotSpec... specs) {
+        SecretMap map = mapRepository.save(SecretMap.of(mate.getId(), title, "캡션", now));
+        for (SpotSpec spec : specs) {
+            Spot s = Spot.of(map.getId(), title + spec.order(), null, new BigDecimal("37.5447000"),
+                    new BigDecimal("127.0582000"), null, "이유", null, spec.order());
+            s.setPreview(spec.preview());
+            for (String url : spec.photos()) s.addPhoto(url);
+            spotRepository.save(s);
+        }
+        return map.getId();
+    }
+
+    /** MAP-07 카드 사진: 공개 스팟마다 첫 사진 1장(스팟 순서), 비공개 스팟 사진은 빠지고, 0~2장, 지도끼리 섞이지 않음 */
+    @Test
+    void 카드_사진은_공개_스팟마다_첫_사진_한_장이다() {
+        // 다른 테스트와 겹치지 않게 여성·30대 조건 (이 클래스의 다른 여성 메이트는 40·50대, 다른 테스트의 메이트는 남성)
+        User t = traveler(GenderPref.FEMALE, 30);
+        User m = user("KR", Gender.FEMALE, 1996);
+        Long two = photoMap(m, "two",
+                new SpotSpec(1, true, "two-1a", "two-1b"),      // 먼저 저장했지만 순서는 두 번째
+                new SpotSpec(0, true, "two-0a"),
+                new SpotSpec(2, false, "two-hidden-2a"),
+                new SpotSpec(3, false, "two-hidden-3a"),
+                new SpotSpec(4, false));
+        Long one = photoMap(m, "one",
+                new SpotSpec(0, true),                           // 사진 없는 공개 스팟은 건너뜀
+                new SpotSpec(1, true, "one-1a"),
+                new SpotSpec(2, false, "one-hidden-2a"),
+                new SpotSpec(3, false),
+                new SpotSpec(4, false));
+        Long zero = photoMap(m, "zero",
+                new SpotSpec(0, true),
+                new SpotSpec(1, true),
+                new SpotSpec(2, false, "zero-hidden-2a"),         // 비공개 사진으로 채우지 않음
+                new SpotSpec(3, false),
+                new SpotSpec(4, false));
+
+        Map<Long, List<String>> photos = mapBrowseService.browse(t.getId(), null, null, null, null, 50).items().stream()
+                .collect(Collectors.toMap(MapCard::mapId, MapCard::previewPhotos));
+        assertThat(photos.keySet()).containsExactlyInAnyOrder(two, one, zero);
+        assertThat(photos.get(two)).containsExactly("two-0a", "two-1a");
+        assertThat(photos.get(one)).containsExactly("one-1a");
+        assertThat(photos.get(zero)).isNotNull().isEmpty();
+        assertThat(photos.values()).allSatisfy(urls -> assertThat(urls).noneMatch(u -> u.contains("hidden")));
+
+        // 페이지에 지도가 1개든 3개든 실행되는 SQL 수가 같다 = 사진을 지도마다 따로 읽지 않는다
+        Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        try {
+            stats.clear();
+            assertThat(mapBrowseService.browse(t.getId(), null, null, null, null, 1).items()).hasSize(1);
+            long onePerPage = stats.getPrepareStatementCount();
+            stats.clear();
+            assertThat(mapBrowseService.browse(t.getId(), null, null, null, null, 3).items()).hasSize(3);
+            long threePerPage = stats.getPrepareStatementCount();
+            assertThat(threePerPage).isEqualTo(onePerPage);
+        } finally {
+            stats.setStatisticsEnabled(false);
+        }
     }
 
     /** 디자인 11/26: 미니 지도 동네 필터, 동네는 점수 밖(동점일 때만 우선), 세부는 항목으로 묶어 센다 */

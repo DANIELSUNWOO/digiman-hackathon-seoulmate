@@ -1,11 +1,11 @@
 // 방문 카드 위의 블루 띠: 달력 타일, 스팟 이름, 서울 장식.
 import type { ReactElement } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { theme } from "../../theme";
 import { useFontFamily } from "../../ui";
 import type { ViewerLang } from "../translation";
 import { calendarDay } from "./albumModel";
+import { Skyline } from "./Skyline";
 import { strings } from "./strings";
 
 export interface CardBannerProps {
@@ -37,36 +37,6 @@ export function CardBanner({
   );
 }
 
-function Skyline(): ReactElement {
-  return (
-    <View style={styles.skyline} pointerEvents="none" aria-hidden>
-      <Svg width="100%" height="100%" viewBox="0 0 160 70">
-        <Circle cx={139} cy={6} r={6} fill={theme.color.accent} />
-        <Path
-          d="M0 70C16 70 28 55 58 54Q84 42 112 50Q136 44 160 50V70Z"
-          fill={theme.color.brandDis}
-          opacity={0.5}
-        />
-        <Rect
-          x={58}
-          y={30}
-          width={12}
-          height={40}
-          fill={theme.color.brandTint}
-        />
-        <Rect
-          x={72}
-          y={40}
-          width={10}
-          height={30}
-          fill={theme.color.brandTint}
-        />
-        <Path d="M120 20l5 50h-10z" fill={theme.color.brandTint} />
-      </Svg>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   banner: {
     flexDirection: "row",
@@ -75,13 +45,6 @@ const styles = StyleSheet.create({
     minHeight: 84,
     padding: theme.space.lg,
     backgroundColor: theme.color.brand,
-  },
-  skyline: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: "44%",
-    aspectRatio: 160 / 70,
   },
   tile: {
     width: 52,
@@ -104,8 +67,8 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-    fontSize: theme.typography.appbar.fontSize,
-    lineHeight: theme.typography.appbar.lineHeight,
+    fontSize: 18,
+    lineHeight: 24,
     color: theme.color.surface,
   },
 });

@@ -11,21 +11,31 @@ export interface ReportButtonProps {
   lang: ViewerLang;
   /** 없으면 버튼을 그리지 않는다. 실제 화면에서는 report-entry가 넘긴다. */
   onReport?: (target: ReportTarget) => void;
+  /** 카드 줄 끝에 작게 둔다. 누르는 영역은 hitSlop으로 넓힌다. */
+  compact?: boolean;
 }
 
 export function ReportButton({
   target,
   lang,
   onReport,
+  compact = false,
 }: ReportButtonProps): ReactElement | null {
   if (!onReport) return null;
   return (
     <Pressable
       accessibilityRole="button"
+      hitSlop={compact ? theme.space.md : undefined}
       onPress={() => onReport(target)}
-      style={styles.button}
+      style={compact ? null : styles.button}
     >
-      <Label language={lang}>{strings[lang].report}</Label>
+      <Label
+        language={lang}
+        variant={compact ? "caption" : undefined}
+        tone={compact ? "desc" : undefined}
+      >
+        {strings[lang].report}
+      </Label>
     </Pressable>
   );
 }

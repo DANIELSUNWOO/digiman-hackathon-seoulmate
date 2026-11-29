@@ -9,6 +9,8 @@ export interface SummaryTitle {
 
 export interface AlbumStrings {
   title: string;
+  /** 상단바 제목. 여행자 닉네임과 여행 일수로 만든다. */
+  tripTitle: (traveler: string, days: number | null) => string;
   back: string;
   loading: string;
   retry: string;
@@ -35,6 +37,8 @@ export interface AlbumStrings {
 export const strings: Record<ViewerLang, AlbumStrings> = {
   ko: {
     title: "앨범",
+    tripTitle: (traveler, days) =>
+      `${traveler}님의 서울${days ? `, ${days}일` : ""}`,
     back: "뒤로",
     loading: "불러오는 중",
     retry: "다시 시도",
@@ -63,6 +67,8 @@ export const strings: Record<ViewerLang, AlbumStrings> = {
   },
   ja: {
     title: "アルバム",
+    tripTitle: (traveler, days) =>
+      `${traveler}のソウル${days ? `、${days}日間` : ""}`,
     back: "戻る",
     loading: "読み込み中",
     retry: "再試行",

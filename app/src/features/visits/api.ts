@@ -1,5 +1,5 @@
 import { apiRequest } from "../../api";
-import type { ReactionType, VisitRecord } from "./types";
+import type { ReactionType, VisitPartner, VisitRecord } from "./types";
 
 export interface VisitsApi {
   /** 최근 인증 순으로 내려온다. */
@@ -7,6 +7,23 @@ export interface VisitsApi {
   setReaction: (visitId: number, type: ReactionType) => Promise<void>;
   clearReaction: (visitId: number) => Promise<void>;
   addComment: (visitId: number, content: string) => Promise<void>;
+  /** MATCH-03에서 상대의 이름과 사진만 읽는다. */
+  getPartner: (matchId: number) => Promise<VisitPartner>;
+}
+
+interface MatchPartnerResponse {
+  partner?: { nickname?: unknown; profileImageUrl?: unknown };
+}
+
+function toPartner({ partner }: MatchPartnerResponse): VisitPartner {
+  const nickname = partner?.nickname;
+  if (typeof nickname !== "string" || !nickname)
+    throw new Error("Invalid partner");
+  const photo = partner?.profileImageUrl;
+  return {
+    nickname,
+    profileImageUrl: typeof photo === "string" ? photo : null,
+  };
 }
 
 function jsonRequest(method: string, body: unknown): RequestInit {
@@ -33,4 +50,6 @@ export const visitsApi: VisitsApi = {
       jsonRequest("POST", { content }),
     );
   },
+  getPartner: async (matchId) =>
+    toPartner(await apiRequest<MatchPartnerResponse>(`matches/${matchId}`)),
 };

@@ -20,7 +20,10 @@ export default function DevVisits(): ReactElement {
   const [lang, setLang] = useState<ViewerLang>("ko");
   const [scenario, setScenario] = useState<MockScenario>("data");
   const [reported, setReported] = useState("-");
-  const api = useMemo(() => createMockVisitsApi(scenario), [scenario]);
+  const api = useMemo(
+    () => createMockVisitsApi(scenario, lang === "ko" ? "ゆき" : "ジウ"),
+    [scenario, lang],
+  );
   if (!__DEV__) return <Redirect href="/" />;
 
   return (

@@ -13,7 +13,7 @@ const SAMPLES: { type: string; ko: string; ja: string }[] = [
   },
   {
     type: "MATCHED",
-    ko: "ゆうと님과 매칭되었어요. 여행자가 지도를 살펴보고 있어요.",
+    ko: "ゆうと님이 내 지도를 골랐어요. 함께 여행을 시작해요!",
     ja: "ソウルさんとマッチングしました。",
   },
   {
@@ -56,6 +56,9 @@ const SAMPLES: { type: string; ko: string; ja: string }[] = [
 const TOTAL = 24;
 const PAGE_SIZE = 20;
 
+// 최근 것부터 지금에서 얼마나 지났는지(분)
+const AGES = [0, 5, 60, 24 * 60, 3 * 24 * 60, 30 * 24 * 60];
+
 function mockItems(lang: NotificationLang): NotificationItem[] {
   return Array.from({ length: TOTAL }, (_, index) => {
     const sample = SAMPLES[index % SAMPLES.length];
@@ -65,7 +68,13 @@ function mockItems(lang: NotificationLang): NotificationItem[] {
       matchId: 101,
       message: sample[lang],
       isRead: index >= 3,
-      createdAt: "2026-11-29T14:03:00+09:00",
+      createdAt: new Date(
+        Date.now() -
+          AGES[Math.min(index, AGES.length - 1)] * 60_000 +
+          9 * 3_600_000,
+      )
+        .toISOString()
+        .replace("Z", "+09:00"),
     };
   });
 }

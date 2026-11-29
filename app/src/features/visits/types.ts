@@ -27,6 +27,12 @@ export interface VisitRecord {
   comments: VisitComment[];
 }
 
+/** MATCH-03의 상대. 방문 기록 응답에는 이름과 사진이 없다. */
+export interface VisitPartner {
+  nickname: string;
+  profileImageUrl: string | null;
+}
+
 /** 신고(REPORT-01) 대상. 상대가 쓴 것만 신고할 수 있다. */
 export interface ReportTarget {
   targetType: "VISIT" | "COMMENT";

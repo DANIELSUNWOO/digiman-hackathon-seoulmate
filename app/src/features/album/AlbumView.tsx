@@ -1,10 +1,18 @@
 // T-31 / M-40 앨범 본문.
 import type { ReactElement } from "react";
+import { StyleSheet, View } from "react-native";
+import { theme } from "../../theme";
 import { AppBar, Button, Label, Screen, ScreenFooter } from "../../ui";
 import type { ViewerLang } from "../translation";
 import type { ReportTarget } from "../visits";
 import { AlbumCarousel } from "./AlbumCarousel";
-import { albumPages, tripDays, tripPeriod, type AlbumPage } from "./albumModel";
+import {
+  albumHeading,
+  albumPages,
+  tripDays,
+  tripPeriod,
+  type AlbumPage,
+} from "./albumModel";
 import { strings } from "./strings";
 import { SummaryCard } from "./SummaryCard";
 import { TripStats } from "./TripStats";
@@ -33,29 +41,14 @@ export function AlbumView({
   onReport,
 }: AlbumViewProps): ReactElement {
   const text = strings[lang];
-  const partner = isMate ? album.traveler : album.mate;
-  const period = trip && tripPeriod(trip);
-  const days = trip && tripDays(trip);
-  const spotCount = album.items.length;
   return (
-    <Screen>
-      {/* 제목의 기본값은 한국어 지도 이름이다. */}
-      <AppBar
-        title={album.title}
-        language="ko"
-        backLabel={text.back}
-        onBack={onBack}
-      />
-      {period && (
-        <Label language={lang} variant="caption" tone="desc">
-          {period}
-        </Label>
-      )}
-      <TripStats
+    <Screen contentStyle={styles.content}>
+      <AlbumHeader
+        album={album}
+        trip={trip}
         lang={lang}
-        days={days}
-        spotCount={spotCount}
-        partner={partner}
+        isMate={isMate}
+        onBack={onBack}
       />
       <AlbumCarousel
         pages={albumPages(album.items)}
@@ -77,6 +70,49 @@ export function AlbumView({
         <Button label={text.home} language={lang} onPress={onHome} />
       </ScreenFooter>
     </Screen>
+  );
+}
+
+type AlbumHeaderProps = Pick<
+  AlbumViewProps,
+  "album" | "trip" | "lang" | "isMate" | "onBack"
+>;
+
+/** 상단바, 여행 기간, 여행 숫자 */
+function AlbumHeader({
+  album,
+  trip,
+  lang,
+  isMate,
+  onBack,
+}: AlbumHeaderProps): ReactElement {
+  const period = trip && tripPeriod(trip);
+  const days = trip && tripDays(trip);
+  const heading = albumHeading(album, days, lang);
+  return (
+    <>
+      <AppBar
+        title={heading.title}
+        language={heading.lang}
+        backLabel={strings[lang].back}
+        onBack={onBack}
+      />
+      {period && (
+        <View style={styles.period}>
+          <Label language={lang} variant="caption" tone="desc">
+            {period}
+          </Label>
+        </View>
+      )}
+      <View style={styles.stats}>
+        <TripStats
+          lang={lang}
+          days={days}
+          spotCount={album.items.length}
+          partner={isMate ? album.traveler : album.mate}
+        />
+      </View>
+    </>
   );
 }
 
@@ -122,3 +158,9 @@ function PageCard({
     />
   );
 }
+
+const styles = StyleSheet.create({
+  content: { paddingTop: theme.space.xs, gap: 0 },
+  period: { marginTop: theme.space.sm },
+  stats: { marginTop: theme.space.sm + 2, marginBottom: theme.space.screen },
+});

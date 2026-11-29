@@ -1,4 +1,4 @@
-export { destinationFor, timeLabel } from "./model";
+export { destinationFor, relativeTime } from "./model";
 export {
   BellColorContext,
   NotificationBell,

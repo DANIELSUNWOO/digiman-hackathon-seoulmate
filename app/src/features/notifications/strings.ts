@@ -1,6 +1,15 @@
 import type { NotificationLang } from "./types";
 
+export interface TimeStrings {
+  now: string;
+  minutes: (count: number) => string;
+  hours: (count: number) => string;
+  yesterday: string;
+  days: (count: number) => string;
+}
+
 export interface NotificationStrings {
+  time: TimeStrings;
   title: string;
   back: string;
   empty: string;
@@ -18,6 +27,13 @@ export interface NotificationStrings {
 // 일본어 문구는 검수 전이다. 알림 본문은 서버가 만들어 보낸다.
 export const strings: Record<NotificationLang, NotificationStrings> = {
   ko: {
+    time: {
+      now: "방금",
+      minutes: (count) => `${count}분 전`,
+      hours: (count) => `${count}시간 전`,
+      yesterday: "어제",
+      days: (count) => `${count}일 전`,
+    },
     title: "알림",
     back: "뒤로",
     empty: "아직 알림이 없어요",
@@ -32,7 +48,14 @@ export const strings: Record<NotificationLang, NotificationStrings> = {
     errorAction: "처리하지 못했어요. 잠시 후 다시 시도해 주세요",
   },
   ja: {
-    title: "お知らせ",
+    time: {
+      now: "たった今",
+      minutes: (count) => `${count}分前`,
+      hours: (count) => `${count}時間前`,
+      yesterday: "昨日",
+      days: (count) => `${count}日前`,
+    },
+    title: "通知",
     back: "戻る",
     empty: "お知らせはまだありません",
     loading: "読み込み中",

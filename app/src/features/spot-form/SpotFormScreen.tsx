@@ -1,6 +1,8 @@
 // M-13 스팟 정보 입력. 등록과 수정이 함께 쓰며 입력값과 저장 상태는 부른 쪽이 갖고 있다.
 import type { ReactElement, ReactNode } from "react";
+import { StyleSheet } from "react-native";
 import { AppBar, Button, ErrorNotice, Label, Screen } from "../../ui";
+import { PageFooter } from "../mate-home";
 import type { PickPhoto } from "../photo-upload";
 import type { SpotLocation } from "../spot-location";
 import { errorMessage } from "./errors";
@@ -11,7 +13,6 @@ import type { SpotFields } from "./useSpotFields";
 import type { SpotSave } from "./useSpotSave";
 
 export interface SpotFormScreenProps {
-  title?: string;
   /** 저장 버튼 아래에 붙는 내용 */
   footer?: ReactNode;
   location: SpotLocation;
@@ -23,7 +24,6 @@ export interface SpotFormScreenProps {
 }
 
 export function SpotFormScreen({
-  title = strings.title,
   footer,
   location,
   fields,
@@ -37,13 +37,13 @@ export function SpotFormScreen({
   // 서버(SPOT-01)와 같이 이름과 사진만 필수다.
   const ready = !!location.name.trim() && photos.length > 0;
   return (
-    <Screen>
-      <AppBar title={title} language="ko" onBack={onBack} backDisabled={busy} />
-      {location.address !== null && (
-        <Label language="ko" variant="desc">
-          {location.address}
-        </Label>
-      )}
+    <Screen contentStyle={styles.content}>
+      <AppBar
+        title={strings.title}
+        language="ko"
+        onBack={onBack}
+        backDisabled={busy}
+      />
       <SpotPhotos fields={fields} pickPhoto={pickPhoto} disabled={busy} />
       <SpotTextFields
         name={location.name}
@@ -51,17 +51,16 @@ export function SpotFormScreen({
         editable={!busy}
         onRename={onRename}
       />
-      <Label language="ko" variant="caption" tone="desc">
-        {strings.translated}
-      </Label>
-      <SaveStatus saving={saving} />
-      <Button
-        label={busy ? strings.saving : strings.save}
-        language="ko"
-        disabled={busy || !ready}
-        onPress={() => void saving.save({ location, photos, reason, review })}
-      />
-      {footer}
+      <PageFooter>
+        <SaveStatus saving={saving} />
+        <Button
+          label={busy ? strings.saving : strings.save}
+          language="ko"
+          disabled={busy || !ready}
+          onPress={() => void saving.save({ location, photos, reason, review })}
+        />
+        {footer}
+      </PageFooter>
     </Screen>
   );
 }
@@ -79,3 +78,7 @@ function SaveStatus({ saving }: { saving: SpotSave }): ReactElement | null {
   if (error === null) return null;
   return <ErrorNotice language="ko">{errorMessage(error)}</ErrorNotice>;
 }
+
+const styles = StyleSheet.create({
+  content: { gap: 0, paddingTop: 0 },
+});

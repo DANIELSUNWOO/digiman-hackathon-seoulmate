@@ -1,10 +1,10 @@
 // M-20 위치 안내. X로 닫으면 이 기기에서 다시 보여 주지 않는다.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { X } from "phosphor-react-native";
+import { Info, X } from "phosphor-react-native";
 import { useEffect, useState, type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
-import { Notice } from "../../ui";
+import { Label } from "../../ui";
 import { strings } from "./strings";
 
 const CLOSED_KEY = "mateHome.locationNoticeClosed";
@@ -37,27 +37,40 @@ export function LocationNotice(): ReactElement | null {
   };
   return (
     <View style={styles.row}>
-      <View style={styles.notice}>
-        <Notice language="ko">{strings.locationNotice}</Notice>
+      <Info size={theme.size.iconInline} color={theme.color.labelDesc} />
+      <View style={styles.text}>
+        <Label variant="caption" tone="neutral" language="ko">
+          {strings.locationNotice}
+        </Label>
       </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={strings.closeNotice}
         onPress={close}
+        hitSlop={(theme.size.touchMin - theme.space.xxl) / 2}
         style={styles.close}
       >
-        <X size={theme.size.iconSmall} color={theme.color.muted} />
+        <X size={theme.size.iconInline} color={theme.color.labelAssist} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
-  notice: { flex: 1 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    paddingVertical: theme.space.sm,
+    paddingLeft: theme.space.lg,
+    paddingRight: theme.space.sm,
+    borderRadius: theme.radius.input,
+    backgroundColor: theme.color.surface,
+  },
+  text: { flex: 1 },
   close: {
-    width: theme.size.touchMin,
-    height: theme.size.touchMin,
+    width: theme.space.xxl,
+    height: theme.space.xxl,
     alignItems: "center",
     justifyContent: "center",
   },

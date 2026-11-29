@@ -4,6 +4,8 @@ import type { PickedPhoto } from "../photo-upload";
 export interface CourseSpot {
   spotId: number;
   name: string;
+  lat: number;
+  lng: number;
   visited: boolean;
 }
 

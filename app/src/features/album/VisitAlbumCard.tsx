@@ -43,24 +43,25 @@ export function VisitAlbumCard({
         lang={lang}
       />
       <View style={styles.body}>
-        <View style={styles.reviewLabel}>
-          <PencilSimple size={14} color={theme.color.labelDesc} />
-          <Label language={lang} variant="caption" tone="desc">
-            {strings[lang].reviewLabel}
-          </Label>
+        {/* 신고는 상대가 쓴 것만: 방문 기록은 메이트가, 댓글은 여행자가 한다. */}
+        <ReviewLabel
+          visitId={visit.visitId}
+          lang={lang}
+          onReport={isMate ? onReport : undefined}
+        />
+        <View style={styles.review}>
+          <TranslatedText
+            value={visit.review}
+            viewerLang={lang}
+            appearance="headline"
+          />
         </View>
-        <TranslatedText value={visit.review} viewerLang={lang} />
         <VisitPhoto
           key={visit.photoUrl}
           visit={visit}
           lang={lang}
           height={PHOTO_HEIGHT}
-        />
-        {/* 신고는 상대가 쓴 것만: 방문 기록은 메이트가, 댓글은 여행자가 한다. */}
-        <ReportButton
-          target={{ targetType: "VISIT", targetId: visit.visitId }}
-          lang={lang}
-          onReport={isMate ? onReport : undefined}
+          radius={theme.radius.input}
         />
         {visit.comments.map((comment) => (
           <CommentBubble
@@ -77,18 +78,53 @@ export function VisitAlbumCard({
   );
 }
 
+interface ReviewLabelProps {
+  visitId: number;
+  lang: ViewerLang;
+  onReport?: (target: ReportTarget) => void;
+}
+
+function ReviewLabel({
+  visitId,
+  lang,
+  onReport,
+}: ReviewLabelProps): ReactElement {
+  return (
+    <View style={styles.reviewLabel}>
+      <PencilSimple size={14} color={theme.color.labelDesc} />
+      <View style={styles.labelText}>
+        <Label language={lang} variant="status" tone="desc">
+          {strings[lang].reviewLabel}
+        </Label>
+      </View>
+      <ReportButton
+        compact
+        target={{ targetType: "VISIT", targetId: visitId }}
+        lang={lang}
+        onReport={onReport}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
     borderWidth: 1,
     borderColor: theme.color.lineAlt,
-    borderRadius: theme.radius.sheet,
+    borderRadius: theme.radius.card,
     backgroundColor: theme.color.surface,
   },
-  body: { padding: theme.space.lg, gap: theme.space.sm },
+  body: {
+    paddingHorizontal: theme.space.lg,
+    paddingTop: 14,
+    paddingBottom: theme.space.lg,
+  },
   reviewLabel: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.space.xs,
   },
+  labelText: { flex: 1 },
+  review: { marginTop: 6, marginBottom: theme.space.md },
 });

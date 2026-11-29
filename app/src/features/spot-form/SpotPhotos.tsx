@@ -1,16 +1,14 @@
-import { X } from "phosphor-react-native";
-import type { ReactElement } from "react";
-import {
-  Image,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+// M-13 사진 칸. 누르면 아래에 카메라·앨범 선택이 열린다.
+import { useState, type ReactElement } from "react";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
 import { Button, ErrorNotice, Label } from "../../ui";
-import { usePhotoPicker, type PickPhoto } from "../photo-upload";
+import {
+  usePhotoPicker,
+  type PhotoSource,
+  type PickPhoto,
+} from "../photo-upload";
+import { AddPhotoTile, PhotoThumbnail } from "./PhotoTiles";
 import { strings } from "./strings";
 import { PHOTO_MAX, type SpotFields } from "./useSpotFields";
 
@@ -27,75 +25,68 @@ export function SpotPhotos({
 }: SpotPhotosProps): ReactElement {
   const { photos, addPhoto, removePhoto } = fields;
   const { preparing, problem, choose } = usePhotoPicker(pickPhoto, addPhoto);
-  const locked = disabled || preparing || photos.length >= PHOTO_MAX;
+  const [choosing, setChoosing] = useState(false);
+  const full = photos.length >= PHOTO_MAX;
+  const locked = disabled || preparing || full;
+  // 누른 자리에서 바로 불러야 웹의 파일 선택창이 열린다.
+  const pick = (source: PhotoSource): void => {
+    setChoosing(false);
+    void choose(source);
+  };
+  const tile = (
+    <AddPhotoTile
+      wide={photos.length === 0}
+      disabled={locked}
+      onPress={() => setChoosing((open) => !open)}
+    />
+  );
+  return (
+    <View style={styles.photos}>
+      {photos.length === 0 ? (
+        tile
+      ) : (
+        <View style={styles.row}>
+          {photos.map((photo, index) => (
+            <PhotoThumbnail
+              key={photo.uri}
+              uri={photo.uri}
+              order={index + 1}
+              disabled={disabled}
+              onRemove={() => removePhoto(photo.uri)}
+            />
+          ))}
+          {!full && tile}
+        </View>
+      )}
+      {preparing && <Label language="ko">{strings.preparing}</Label>}
+      {choosing && !locked && <SourceButtons onPick={pick} />}
+      {problem && <PhotoProblem problem={problem} />}
+    </View>
+  );
+}
+
+function SourceButtons({
+  onPick,
+}: {
+  onPick: (source: PhotoSource) => void;
+}): ReactElement {
   return (
     <>
-      <Label weight="bold" language="ko">
-        {strings.photos(photos.length, PHOTO_MAX)}
-      </Label>
-      <View style={styles.row}>
-        {photos.map((photo, index) => (
-          <Thumbnail
-            key={photo.uri}
-            uri={photo.uri}
-            order={index + 1}
-            disabled={disabled}
-            onRemove={() => removePhoto(photo.uri)}
-          />
-        ))}
-      </View>
-      {preparing && <Label language="ko">{strings.preparing}</Label>}
       <Button
         label={strings.takePhoto}
         language="ko"
         secondary
-        disabled={locked}
-        onPress={() => void choose("camera")}
+        size="pair"
+        onPress={() => onPick("camera")}
       />
       <Button
         label={strings.choosePhoto}
         language="ko"
         secondary
-        disabled={locked}
-        onPress={() => void choose("library")}
+        size="pair"
+        onPress={() => onPick("library")}
       />
-      {problem && <PhotoProblem problem={problem} />}
     </>
-  );
-}
-
-interface ThumbnailProps {
-  uri: string;
-  order: number;
-  disabled: boolean;
-  onRemove: () => void;
-}
-
-function Thumbnail({
-  uri,
-  order,
-  disabled,
-  onRemove,
-}: ThumbnailProps): ReactElement {
-  return (
-    <View style={styles.item}>
-      <Image
-        source={{ uri }}
-        accessibilityLabel={strings.photoLabel(order)}
-        style={styles.image}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={strings.removePhoto(order)}
-        disabled={disabled}
-        onPress={onRemove}
-        style={styles.remove}
-      >
-        <View style={styles.removeMark}>
-          <X size={theme.size.iconInline} color={theme.color.surface} />
-        </View>
-      </Pressable>
-    </View>
   );
 }
 
@@ -123,27 +114,6 @@ function PhotoProblem({
 }
 
 const styles = StyleSheet.create({
+  photos: { gap: theme.space.sm, marginTop: theme.space.sm },
   row: { flexDirection: "row", gap: theme.space.sm },
-  // 세 칸을 나눠 쓴다. 한 장일 때도 같은 크기다.
-  item: { width: "31%", aspectRatio: 1 },
-  image: {
-    width: "100%",
-    height: "100%",
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.color.surface2,
-  },
-  remove: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    width: theme.size.touchMin,
-    height: theme.size.touchMin,
-    alignItems: "flex-end",
-    padding: theme.space.xs,
-  },
-  removeMark: {
-    padding: theme.space.xs,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.color.dim,
-  },
 });

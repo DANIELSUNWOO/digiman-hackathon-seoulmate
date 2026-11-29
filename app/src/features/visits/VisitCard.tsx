@@ -1,16 +1,18 @@
-import { useState, type ReactElement } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import type { ReactElement } from "react";
+import { StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
 import { Label } from "../../ui";
-import { timeLabel } from "../notifications";
+import { relativeTime } from "../notifications";
 import { TranslatedText, type ViewerLang } from "../translation";
 import { CommentForm } from "./CommentForm";
 import { CommentList } from "./CommentList";
 import { ReactionBar } from "./ReactionBar";
 import { ReportButton, type ReportButtonProps } from "./ReportButton";
-import { strings } from "./strings";
-import type { VisitRecord } from "./types";
+import type { VisitPartner, VisitRecord } from "./types";
 import type { VisitActions } from "./useVisitActions";
+import { VisitPhoto } from "./VisitPhoto";
+
+const PHOTO_HEIGHT = 130;
 
 export interface VisitCardProps {
   visit: VisitRecord;
@@ -18,40 +20,74 @@ export interface VisitCardProps {
   /** 리액션·댓글은 메이트만 남긴다. */
   canWrite: boolean;
   actions: VisitActions;
+  /** MATCH-03의 상대. 아직 못 읽었으면 null */
+  partner: VisitPartner | null;
+  /** 메이트가 볼 때 내 댓글 옆에 두는 내 사진 */
+  myPhotoUrl: string | null;
   onReport?: ReportButtonProps["onReport"];
 }
 
-export function VisitCard({
-  visit,
-  lang,
-  canWrite,
-  actions,
-  onReport,
-}: VisitCardProps): ReactElement {
+export function VisitCard(props: VisitCardProps): ReactElement {
+  const { visit, lang, canWrite, actions, partner, onReport } = props;
   return (
     // 안에 "원문 보기"와 버튼들이 있어 카드 자체는 누르는 요소가 아니어야 한다.
     <View style={styles.card}>
-      <VisitPhoto key={visit.photoUrl} visit={visit} lang={lang} />
-      <Label weight="bold" language="ko">
-        {visit.spot.name}
-      </Label>
-      <TranslatedText value={visit.review} viewerLang={lang} />
-      <Label language={lang}>{timeLabel(visit.verifiedAt)}</Label>
       {/* 신고는 상대가 쓴 것만: 방문 기록은 메이트가, 댓글은 여행자가 한다. */}
-      <ReportButton
-        target={{ targetType: "VISIT", targetId: visit.visitId }}
+      <CardHeader
+        visit={visit}
         lang={lang}
         onReport={canWrite ? onReport : undefined}
       />
+      <VisitPhoto
+        key={visit.photoUrl}
+        visit={visit}
+        lang={lang}
+        height={PHOTO_HEIGHT}
+        radius={theme.radius.buttonSmall}
+      />
+      <View style={styles.review}>
+        <TranslatedText
+          value={visit.review}
+          viewerLang={lang}
+          appearance="body"
+        />
+      </View>
       <ReactionBar
         reaction={visit.reaction}
         lang={lang}
         canReact={canWrite}
         onReact={(next) => actions.react(visit, next)}
+        time={relativeTime(visit.verifiedAt, lang)}
+        // 여행자에게 상대는 리액션을 남긴 메이트다.
+        mateName={canWrite ? undefined : partner?.nickname}
       />
+      <CardComments {...props} />
+    </View>
+  );
+}
+
+/** 메이트 댓글 목록과, 메이트에게는 댓글 입력 */
+function CardComments({
+  visit,
+  lang,
+  canWrite,
+  actions,
+  partner,
+  myPhotoUrl,
+  onReport,
+}: VisitCardProps): ReactElement {
+  // 여행자에게 상대는 댓글을 남긴 메이트다.
+  const mate = canWrite ? null : partner;
+  return (
+    <>
       <CommentList
         comments={visit.comments}
         lang={lang}
+        author={{
+          mine: canWrite,
+          photoUrl: canWrite ? myPhotoUrl : (mate?.profileImageUrl ?? null),
+          nickname: mate?.nickname,
+        }}
         onReport={canWrite ? undefined : onReport}
       />
       {canWrite && (
@@ -60,58 +96,42 @@ export function VisitCard({
           onSubmit={(content) => actions.comment(visit.visitId, content)}
         />
       )}
-    </View>
+    </>
   );
 }
 
-export interface VisitPhotoProps extends Pick<
-  VisitCardProps,
-  "visit" | "lang"
-> {
-  /** 없으면 4:3으로 보여 준다. */
-  height?: number;
-}
+type CardHeaderProps = Pick<VisitCardProps, "visit" | "lang" | "onReport">;
 
-export function VisitPhoto({
-  visit,
-  lang,
-  height,
-}: VisitPhotoProps): ReactElement {
-  const [failed, setFailed] = useState(false);
-  const text = strings[lang];
-  const size = height ? { height, aspectRatio: undefined } : null;
-  if (failed)
-    return (
-      <View style={[styles.photo, styles.photoFailed, size]}>
-        <Label center language={lang}>
-          {text.photoFailed}
+function CardHeader({ visit, lang, onReport }: CardHeaderProps): ReactElement {
+  return (
+    <View style={styles.header}>
+      <View style={styles.name}>
+        <Label variant="label" weight="bold" language="ko">
+          {visit.spot.name}
         </Label>
       </View>
-    );
-  return (
-    <Image
-      source={{ uri: visit.photoUrl }}
-      accessibilityLabel={text.photoLabel(visit.spot.name)}
-      onError={() => setFailed(true)}
-      style={[styles.photo, size]}
-    />
+      <ReportButton
+        compact
+        target={{ targetType: "VISIT", targetId: visit.visitId }}
+        lang={lang}
+        onReport={onReport}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: theme.space.sm,
-    padding: theme.space.lg,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    borderRadius: theme.radius.card,
-    backgroundColor: theme.color.white,
+    padding: theme.space.screen,
+    borderRadius: theme.radius.cardSub,
+    backgroundColor: theme.color.fillG,
   },
-  photo: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.color.background,
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+    marginBottom: theme.space.sm,
   },
-  photoFailed: { alignItems: "center", justifyContent: "center" },
+  name: { flex: 1 },
+  review: { marginTop: theme.space.sm + 2 },
 });

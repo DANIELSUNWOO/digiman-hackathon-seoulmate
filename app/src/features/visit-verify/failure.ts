@@ -35,6 +35,15 @@ const LOCATION: Record<LocationProblem, FailureCopy> = {
 
 type Failed = Extract<Verification, { status: "noLocation" | "failed" }>;
 
+function farBody(distance: string | null, lowAccuracy: boolean): string {
+  const lines = [
+    distance && strings.farDistance(distance),
+    strings.farBody,
+    lowAccuracy && strings.lowAccuracy,
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+
 export function failureCopy(state: Failed): FailureCopy {
   if (state.status === "noLocation") return LOCATION[state.problem];
   const { error, lowAccuracy } = state;
@@ -49,9 +58,7 @@ export function failureCopy(state: Failed): FailureCopy {
   if (code === "OUT_OF_RANGE")
     return {
       title: strings.farTitle,
-      body: lowAccuracy
-        ? `${strings.farBody}\n${strings.lowAccuracy}`
-        : strings.farBody,
+      body: farBody(state.distance, lowAccuracy),
       retry: true,
       far: true,
     };

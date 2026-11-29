@@ -69,6 +69,6 @@ export function AlbumCarousel({
 
 const styles = StyleSheet.create({
   // 화면 여백 밖까지 넓혀 다음 장이 가장자리에 걸치게 한다.
-  root: { marginHorizontal: -theme.space.screen, gap: theme.space.md },
+  root: { marginHorizontal: -theme.space.screen, gap: theme.space.sm + 2 },
   content: { paddingHorizontal: theme.space.screen, gap: GAP },
 });

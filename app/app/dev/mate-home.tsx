@@ -157,7 +157,13 @@ function DevScreen({ api, view, onView }: DevScreenProps) {
       />
     );
   if (view.name === "new")
-    return <NewMapScreen api={api} onBack={showMaps} onCreated={showDetail} />;
+    return (
+      <NewMapScreen
+        api={api}
+        onBack={showMaps}
+        onCreated={(mapId) => onView({ name: "addSpot", mapId })}
+      />
+    );
   return <DevMapScreen api={api} view={view} onView={onView} />;
 }
 
@@ -177,10 +183,12 @@ function DevMapScreen({
       <AddSpotFlow
         mapId={mapId}
         api={mockSpotFormApi}
+        mapApi={api}
         placeApi={mockPlaces}
         pickPhoto={mockPickPhoto}
         onBack={showDetail}
-        onSaved={showDetail}
+        onOpenSpot={(spotId) => onView({ name: "spot", mapId, spotId })}
+        onPickPreviews={() => onView({ name: "previews", mapId })}
       />
     );
   if (view.name === "spot")

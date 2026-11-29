@@ -1,5 +1,15 @@
 import type { Href } from "expo-router";
-import type { NotificationItem, NotificationPage } from "./types";
+import { strings } from "./strings";
+import type {
+  NotificationItem,
+  NotificationLang,
+  NotificationPage,
+} from "./types";
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+const KST_OFFSET_MS = 9 * HOUR_MS;
 
 /**
  * 알림을 눌렀을 때 이동할 곳 (API 명세 알림 표). 화면이 없는 type은 홈이다.
@@ -87,9 +97,30 @@ export function badgeLabel(count: number): string | null {
   return count > 99 ? "99+" : String(count);
 }
 
-/** 서버가 KST(+09:00)로 내려주므로 문자열에서 잘라 쓴다. */
-export function timeLabel(createdAt: string): string {
-  const month = createdAt.slice(5, 7);
-  const day = createdAt.slice(8, 10);
-  return `${month}/${day} ${createdAt.slice(11, 16)}`;
+function kstDay(time: number): number {
+  return Math.floor((time + KST_OFFSET_MS) / DAY_MS);
+}
+
+/**
+ * "방금", "5분 전", "어제", "3일 전". 일주일이 지나면 "11/3"처럼 날짜를 보여 준다.
+ * 어제·며칠 전은 KST 달력 날짜로 센다.
+ */
+export function relativeTime(
+  dateTime: string,
+  lang: NotificationLang,
+  now: number = Date.now(),
+): string {
+  // 소수점 아래 초는 버린다. 자릿수가 많으면 못 읽는 엔진이 있다.
+  const then = Date.parse(dateTime.replace(/\.\d+/, ""));
+  if (Number.isNaN(then)) return "";
+  const text = strings[lang].time;
+  const elapsed = now - then;
+  if (elapsed < MINUTE_MS) return text.now;
+  if (elapsed < HOUR_MS) return text.minutes(Math.floor(elapsed / MINUTE_MS));
+  const days = kstDay(now) - kstDay(then);
+  if (days <= 0) return text.hours(Math.floor(elapsed / HOUR_MS));
+  if (days === 1) return text.yesterday;
+  if (days < 7) return text.days(days);
+  // 서버가 KST(+09:00)로 내려주므로 문자열에서 잘라 쓴다.
+  return `${Number(dateTime.slice(5, 7))}/${Number(dateTime.slice(8, 10))}`;
 }

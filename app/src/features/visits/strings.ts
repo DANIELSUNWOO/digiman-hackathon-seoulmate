@@ -19,6 +19,9 @@ export interface VisitStrings {
   errorMissing: string;
   reactions: Record<ReactionType, string>;
   reactionReceived: (label: string) => string;
+  /** 여행자 화면의 리액션 알약에 쓰는 메이트 이름 */
+  partnerName: (nickname: string) => string;
+  mateTitle: (nickname: string) => string;
   commentPlaceholder: string;
   commentSubmit: string;
   commentSending: string;
@@ -45,6 +48,8 @@ export const strings: Record<ViewerLang, VisitStrings> = {
     errorMissing: "방문 기록을 찾을 수 없어요",
     reactions: { LIKE: "좋아요", LAUGH: "웃음", CHEER: "응원" },
     reactionReceived: (label) => `메이트의 리액션: ${label}`,
+    partnerName: (nickname) => `${nickname}님`,
+    mateTitle: (nickname) => `${nickname}님의 방문 기록`,
     commentPlaceholder: "댓글을 남겨 보세요",
     commentSubmit: "댓글 남기기",
     commentSending: "남기는 중",
@@ -68,6 +73,9 @@ export const strings: Record<ViewerLang, VisitStrings> = {
     errorMissing: "訪問の記録が見つかりません",
     reactions: { LIKE: "いいね", LAUGH: "笑い", CHEER: "応援" },
     reactionReceived: (label) => `メイトのリアクション：${label}`,
+    partnerName: (nickname) => `${nickname}さん`,
+    // 여행자는 자기 기록을 보므로 이름을 붙이지 않는다.
+    mateTitle: () => "訪問の記録",
     commentPlaceholder: "コメントを残す",
     commentSubmit: "コメントする",
     commentSending: "送信中",

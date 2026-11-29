@@ -43,7 +43,58 @@ function visit(index: number): VisitRecord {
   };
 }
 
-const COUNTS: Partial<Record<MockAlbum, number>> = { data: 3, long: 12 };
+const COUNTS: Partial<Record<MockAlbum, number>> = { data: 2, long: 12 };
+
+// 디자인과 맞춰 보는 두 곳. 최근 인증 순이다.
+const SAMPLES = [
+  {
+    spot: "서울숲 북쪽 벤치",
+    date: "2026-12-04",
+    review: ["北側のベンチ、本当に静かでした。", "북쪽 벤치, 정말 조용했어요."],
+    comment: [
+      "오후에 가면 햇살이 더 예뻐요.",
+      "午後に行くと光がもっときれいですよ。",
+    ],
+  },
+  {
+    spot: "붉은벽돌 로스터리",
+    date: "2026-12-03",
+    review: [
+      "窓際の席、朝の光がきれいでした。焙煎の香りで目が覚めます。",
+      "창가 자리, 아침 햇살이 예뻤어요. 로스팅 향에 잠이 깨요.",
+    ],
+    comment: [
+      "로스터리 창가, 저도 제일 좋아하는 자리예요!",
+      "焙煎所の窓際、私も大好きな席です！",
+    ],
+  },
+];
+
+function sampleVisit(
+  { spot, date, review, comment }: (typeof SAMPLES)[number],
+  index: number,
+): VisitRecord {
+  const verifiedAt = `${date}T11:00:00+09:00`;
+  return {
+    visitId: 900 - index,
+    spot: { spotId: 40 - index, name: spot },
+    photoUrl: PHOTO,
+    review: { original: review[0], translated: review[1], sourceLang: "ja" },
+    verifiedAt,
+    reaction: null,
+    comments: [
+      {
+        commentId: 9000 + index,
+        content: {
+          original: comment[0],
+          translated: comment[1],
+          sourceLang: "ko",
+        },
+        createdAt: verifiedAt,
+      },
+    ],
+  };
+}
 
 function album(count: number): Album {
   return {
@@ -51,9 +102,12 @@ function album(count: number): Album {
     title: "성수 골목 카페 지도",
     coverUrl: count === 0 ? null : PHOTO,
     traveler: { userId: "traveler", nickname: "ゆき", profileImageUrl: null },
-    mate: { userId: "mate", nickname: "민지", profileImageUrl: PHOTO },
+    mate: { userId: "mate", nickname: "ジウ", profileImageUrl: PHOTO },
     map: { mapId: 5, title: "성수 골목 카페 지도" },
-    items: Array.from({ length: count }, (_, index) => visit(index)),
+    items:
+      count === SAMPLES.length
+        ? SAMPLES.map(sampleVisit)
+        : Array.from({ length: count }, (_, index) => visit(index)),
   };
 }
 

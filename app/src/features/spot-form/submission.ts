@@ -1,7 +1,12 @@
 import { ApiError } from "../../api";
 import type { SpotFormApi } from "./api";
 import { createDuplicateGuard, type Attempt } from "./duplicateGuard";
-import type { SpotInput, SpotRequest, SubmitSpot } from "./types";
+import type {
+  SpotInput,
+  SpotRequest,
+  SubmitNewSpot,
+  SubmitSpot,
+} from "./types";
 import { createUploader } from "./uploader";
 
 /** 서버가 저장했는지 알 수 없는 실패 */
@@ -35,13 +40,21 @@ function toAttempt(input: SpotInput): Attempt {
 }
 
 /** 사진을 올린 뒤 스팟을 저장한다. 화면을 벗어날 때까지 같은 함수를 써야 한다. */
-export function createSpotSubmit(api: SpotFormApi, mapId: number): SubmitSpot {
+export function createSpotSubmit(
+  api: SpotFormApi,
+  mapId: number,
+): SubmitNewSpot {
   let upload = createUploader(api);
-  const guard = createDuplicateGuard(api, mapId, () => {
+  const resetUploads = (): void => {
     upload = createUploader(api);
-  });
+  };
+  const guard = createDuplicateGuard(api, mapId, resetUploads);
+  const forgetSaved = (): void => {
+    guard.forgetConfirmed();
+    resetUploads();
+  };
 
-  return async (input, onProgress) => {
+  const submit: SubmitSpot = async (input, onProgress) => {
     const attempt = toAttempt(input);
     if (await guard.isSaved(attempt)) return;
     const photoUrls = await upload(input.photos, onProgress);
@@ -54,4 +67,5 @@ export function createSpotSubmit(api: SpotFormApi, mapId: number): SubmitSpot {
       throw error;
     }
   };
+  return Object.assign(submit, { forgetSaved });
 }

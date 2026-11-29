@@ -36,6 +36,7 @@ export function TripStats({
         />
       )}
       <Stat
+        divided={days !== null}
         value={spotCount}
         unit={text.spotUnit}
         label={text.spotLabel}
@@ -43,13 +44,13 @@ export function TripStats({
       />
       {partner && (
         <View style={styles.cell}>
+          <View style={styles.divider} />
           <Avatar url={partner.profileImageUrl} size={AVATAR_SIZE} />
           {/* 상대의 언어: 메이트가 보는 여행자는 일본어, 반대는 한국어. */}
           <Label
             language={lang === "ko" ? "ja" : "ko"}
-            variant="caption"
+            variant="status"
             tone="neutral"
-            weight="semibold"
           >
             {partner.nickname}
           </Label>
@@ -64,21 +65,27 @@ interface StatProps {
   unit: string;
   label: string;
   lang: ViewerLang;
+  /** 왼쪽 칸과 나누는 선 */
+  divided?: boolean;
 }
 
-function Stat({ value, unit, label, lang }: StatProps): ReactElement {
+function Stat({
+  value,
+  unit,
+  label,
+  lang,
+  divided = false,
+}: StatProps): ReactElement {
   const fontFamily = useFontFamily("bold", lang);
+  const smallFont = useFontFamily("regular", lang);
   return (
     <View style={styles.cell}>
+      {divided && <View style={styles.divider} />}
       <View style={styles.value}>
         <Text style={[styles.number, { fontFamily }]}>{value}</Text>
-        <Label language={lang} variant="caption" tone="desc">
-          {unit}
-        </Label>
+        <Text style={[styles.small, { fontFamily: smallFont }]}>{unit}</Text>
       </View>
-      <Label language={lang} variant="caption" tone="desc">
-        {label}
-      </Label>
+      <Text style={[styles.small, { fontFamily: smallFont }]}>{label}</Text>
     </View>
   );
 }
@@ -87,14 +94,28 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     paddingVertical: theme.space.lg,
-    borderRadius: theme.radius.sheet,
-    backgroundColor: theme.color.surface2,
+    paddingHorizontal: theme.space.xs,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.color.grey50,
   },
   cell: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  divider: {
+    position: "absolute",
+    left: 0,
+    top: theme.space.sm,
+    bottom: theme.space.sm,
+    width: 1,
+    backgroundColor: theme.color.dividerStat,
+  },
   value: { flexDirection: "row", alignItems: "baseline", gap: 2 },
   number: {
-    fontSize: theme.typography.statNumber.fontSize,
-    lineHeight: theme.typography.statNumber.lineHeight,
+    fontSize: theme.typography.greet.fontSize,
+    lineHeight: 30,
     color: theme.color.labelNormal,
+  },
+  small: {
+    fontSize: theme.typography.metaCaption.fontSize,
+    lineHeight: theme.typography.metaCaption.lineHeight,
+    color: theme.color.labelDesc,
   },
 });

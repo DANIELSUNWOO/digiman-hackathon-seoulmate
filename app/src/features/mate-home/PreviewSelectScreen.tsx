@@ -1,10 +1,13 @@
 // M-14 공개 스팟 2곳 지정
 import { Fragment, type ReactElement } from "react";
-import { Button, Card, ErrorNotice, Label, Notice, Screen } from "../../ui";
+import { StyleSheet, View } from "react-native";
+import { theme } from "../../theme";
+import { AppBar, Button, ErrorNotice, Label, Notice, Screen } from "../../ui";
 import { mateHomeApi, type MateHomeApi } from "./api";
-import { BackButton } from "./BackButton";
 import { LoadError, Loading } from "./LoadStatus";
 import { MAP_PREVIEW_SPOTS } from "./model";
+import { PageFooter } from "./PageFooter";
+import { PreviewOption } from "./PreviewOption";
 import { strings } from "./strings";
 import type { MapSpot } from "./types";
 import { useMapWithLock } from "./useMapWithLock";
@@ -26,11 +29,8 @@ export function PreviewSelectScreen({
   const { state, retry } = useMapWithLock(api, mapId);
 
   return (
-    <Screen>
-      <BackButton onPress={onBack} />
-      <Label title language="ko">
-        {strings.previewsTitle}
-      </Label>
+    <Screen contentStyle={styles.content}>
+      <AppBar title={strings.previewsTitle} language="ko" onBack={onBack} />
       {state.status === "loading" && <Loading />}
       {state.status === "error" && (
         <LoadError error={state.error} onRetry={retry} />
@@ -77,57 +77,53 @@ function Selection({
     onSaved,
   );
   const remaining = MAP_PREVIEW_SPOTS - selected.length;
-  const doneLabel = saving ? strings.saving : strings.save;
+  const doneLabel = saving ? strings.saving : strings.previewDone;
   return (
     <>
-      <Label language="ko">{strings.previewsGuide}</Label>
-      <Label language="ko" variant="caption" tone="desc">
-        {strings.previewsLockNotice}
-      </Label>
-      {spots.map((spot) => (
-        <Fragment key={spot.spotId}>
-          <SpotOption
-            spot={spot}
-            selected={selected.includes(spot.spotId)}
-            onPress={() => toggle(spot.spotId)}
-          />
-          {/* 목록이 길어도 누른 자리에서 보이게 한다. */}
-          {blockedId === spot.spotId && (
-            <Notice language="ko">{strings.previewsFull}</Notice>
-          )}
-        </Fragment>
-      ))}
-      {error && <ErrorNotice language="ko">{error}</ErrorNotice>}
-      <Button
-        label={remaining > 0 ? strings.previewRemaining(remaining) : doneLabel}
-        language="ko"
-        disabled={saving || remaining !== 0}
-        onPress={() => void save()}
-      />
+      <View style={styles.guide}>
+        <Label language="ko" variant="desc" tone="desc">
+          {strings.previewsGuide}
+        </Label>
+      </View>
+      {spots.map((spot) => {
+        const chosen = selected.includes(spot.spotId);
+        return (
+          <Fragment key={spot.spotId}>
+            <PreviewOption
+              name={spot.name}
+              selected={chosen}
+              dimmed={!chosen && remaining <= 0}
+              onPress={() => toggle(spot.spotId)}
+            />
+            {/* 목록이 길어도 누른 자리에서 보이게 한다. */}
+            {blockedId === spot.spotId && (
+              <Notice language="ko">{strings.previewsFull}</Notice>
+            )}
+          </Fragment>
+        );
+      })}
+      <PageFooter>
+        {/* 디자인에는 없지만 저장 전에 잠금 규칙을 알려 준다. */}
+        {remaining === 0 && (
+          <Label center language="ko" variant="caption" tone="desc">
+            {strings.previewsLockNotice}
+          </Label>
+        )}
+        {error && <ErrorNotice language="ko">{error}</ErrorNotice>}
+        <Button
+          label={
+            remaining > 0 ? strings.previewRemaining(remaining) : doneLabel
+          }
+          language="ko"
+          disabled={saving || remaining !== 0}
+          onPress={() => void save()}
+        />
+      </PageFooter>
     </>
   );
 }
 
-function SpotOption({
-  spot,
-  selected,
-  onPress,
-}: {
-  spot: MapSpot;
-  selected: boolean;
-  onPress: () => void;
-}): ReactElement {
-  return (
-    <Card selected={selected} onPress={onPress}>
-      <Label weight="bold" language="ko">
-        {spot.name}
-      </Label>
-      {!!spot.address && <Label language="ko">{spot.address}</Label>}
-      {selected && (
-        <Label weight="medium" language="ko">
-          {strings.previewSelected}
-        </Label>
-      )}
-    </Card>
-  );
-}
+const styles = StyleSheet.create({
+  content: { gap: 0, paddingTop: 0 },
+  guide: { marginTop: theme.space.sm, marginBottom: theme.space.sm },
+});

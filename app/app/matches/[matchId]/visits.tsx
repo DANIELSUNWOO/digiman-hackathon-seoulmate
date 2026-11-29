@@ -34,6 +34,7 @@ export default function Visits(): ReactElement | null {
           matchId={matchId}
           lang={load.me.language}
           canWrite={load.me.role === "MATE"}
+          myPhotoUrl={load.me.profileImageUrl}
           onBack={() =>
             router.canGoBack() ? router.back() : router.replace("/(tabs)")
           }

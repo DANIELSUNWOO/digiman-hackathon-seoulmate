@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { theme } from "../../theme";
 import { useFontFamily } from "../../ui";
 
-export type PillTone = "positive" | "neutral" | "brand";
+/** brandWeak: 연한 파랑 바탕 위에서도 보이는 파란 라벨 */
+export type PillTone = "positive" | "neutral" | "brand" | "brandWeak";
 
 export interface StatusPillProps {
   label: string;
@@ -39,10 +40,12 @@ const backgrounds = StyleSheet.create({
   positive: { backgroundColor: theme.color.positiveSoft },
   neutral: { backgroundColor: theme.color.fillNormal },
   brand: { backgroundColor: theme.color.brandSoft },
+  brandWeak: { backgroundColor: theme.color.brandWeak },
 });
 
 const texts = StyleSheet.create({
   positive: { color: theme.color.positive },
   neutral: { color: theme.color.labelDesc },
   brand: { color: theme.color.brandDeep },
+  brandWeak: { color: theme.color.brandDeep },
 });

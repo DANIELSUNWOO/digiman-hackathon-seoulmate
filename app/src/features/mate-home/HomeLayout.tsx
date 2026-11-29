@@ -39,10 +39,10 @@ export function HomeLayout({ band, children }: HomeLayoutProps): ReactElement {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.brand },
-  scroll: { backgroundColor: theme.color.surface },
+  scroll: { backgroundColor: theme.color.surface2 },
   content: { flexGrow: 1 },
   body: {
-    gap: theme.space.lg,
+    gap: theme.space.md,
     marginTop: -theme.space.group,
     paddingHorizontal: theme.space.screen,
     paddingBottom: theme.space.xl,

@@ -5,16 +5,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  View,
 } from "react-native";
 import { theme } from "../../theme";
-import { Button, Label, Screen } from "../../ui";
+import { AppBar, Button, Label, Screen } from "../../ui";
 import type { ViewerLang } from "../translation";
 import { visitsApi, type VisitsApi } from "./api";
 import { errorText } from "./errors";
 import { strings } from "./strings";
-import type { ReportTarget, VisitRecord } from "./types";
+import type { ReportTarget, VisitPartner, VisitRecord } from "./types";
+import { usePartner } from "./usePartner";
 import { useVisitActions, type VisitActions } from "./useVisitActions";
-import { useVisits } from "./useVisits";
+import { useVisits, type VisitsState } from "./useVisits";
 import { VisitCard } from "./VisitCard";
 
 export interface VisitListScreenProps {
@@ -23,6 +25,8 @@ export interface VisitListScreenProps {
   lang: ViewerLang;
   /** 메이트면 리액션·댓글을 남길 수 있다. */
   canWrite: boolean;
+  /** 메이트 댓글 옆에 두는 내 사진 */
+  myPhotoUrl?: string | null;
   onBack: () => void;
   onReport?: (target: ReportTarget) => void;
 }
@@ -32,12 +36,16 @@ export function VisitListScreen({
   matchId,
   lang,
   canWrite,
+  myPhotoUrl = null,
   onBack,
   onReport,
 }: VisitListScreenProps): ReactElement {
   const { state, retry, write, updateVisit } = useVisits(api, matchId);
   const actions = useVisitActions(api, write, updateVisit);
+  const partner = usePartner(api, matchId);
   const text = strings[lang];
+  const title =
+    canWrite && partner ? text.mateTitle(partner.nickname) : text.title;
 
   return (
     <KeyboardAvoidingView
@@ -45,32 +53,50 @@ export function VisitListScreen({
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={styles.keyboard}
     >
-      <Screen>
-        <Button label={text.back} language={lang} secondary onPress={onBack} />
-        <Label title language={lang}>
-          {text.title}
-        </Label>
-        {state.status === "loading" && (
-          <ActivityIndicator
-            accessibilityLabel={text.loading}
-            color={theme.color.mainInk}
-          />
-        )}
-        {state.status === "error" && (
-          <LoadError error={state.error} lang={lang} onRetry={retry} />
-        )}
-        {state.status === "ready" && (
-          <VisitList
-            visits={state.visits}
-            refreshError={state.refreshError}
-            lang={lang}
-            canWrite={canWrite}
-            actions={actions}
-            onReport={onReport}
-          />
-        )}
+      <Screen contentStyle={styles.content}>
+        <AppBar
+          title={title}
+          language={lang}
+          backLabel={text.back}
+          onBack={onBack}
+        />
+        <VisitBody
+          state={state}
+          retry={retry}
+          lang={lang}
+          canWrite={canWrite}
+          actions={actions}
+          partner={partner}
+          myPhotoUrl={myPhotoUrl}
+          onReport={onReport}
+        />
       </Screen>
     </KeyboardAvoidingView>
+  );
+}
+
+type VisitBodyProps = Omit<VisitListProps, "visits" | "refreshError"> & {
+  state: VisitsState;
+  retry: () => void;
+};
+
+function VisitBody({ state, retry, ...list }: VisitBodyProps): ReactElement {
+  const { lang } = list;
+  if (state.status === "loading")
+    return (
+      <ActivityIndicator
+        accessibilityLabel={strings[lang].loading}
+        color={theme.color.mainInk}
+      />
+    );
+  if (state.status === "error")
+    return <LoadError error={state.error} lang={lang} onRetry={retry} />;
+  return (
+    <VisitList
+      visits={state.visits}
+      refreshError={state.refreshError}
+      {...list}
+    />
   );
 }
 
@@ -83,12 +109,12 @@ interface LoadErrorProps {
 function LoadError({ error, lang, onRetry }: LoadErrorProps): ReactElement {
   const text = strings[lang];
   return (
-    <>
+    <View style={styles.list}>
       <Label center language={lang}>
         {errorText(error, text, text.errorLoad)}
       </Label>
       <Button label={text.retry} language={lang} secondary onPress={onRetry} />
-    </>
+    </View>
   );
 }
 
@@ -98,6 +124,8 @@ interface VisitListProps {
   lang: ViewerLang;
   canWrite: boolean;
   actions: VisitActions;
+  partner: VisitPartner | null;
+  myPhotoUrl: string | null;
   onReport?: (target: ReportTarget) => void;
 }
 
@@ -108,8 +136,10 @@ function VisitList({
 }: VisitListProps): ReactElement {
   const { lang } = card;
   const text = strings[lang];
+  // 서버는 최근 순으로 준다. 여행자 화면(T-26)은 다녀온 순서로 보여 준다.
+  const ordered = card.canWrite ? visits : [...visits].reverse();
   return (
-    <>
+    <View style={styles.list}>
       {refreshError !== null && (
         <Label center language={lang}>
           {errorText(refreshError, text, text.errorRefresh)}
@@ -120,13 +150,15 @@ function VisitList({
           {text.empty}
         </Label>
       )}
-      {visits.map((visit) => (
+      {ordered.map((visit) => (
         <VisitCard key={visit.visitId} visit={visit} {...card} />
       ))}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   keyboard: { flex: 1 },
+  content: { paddingTop: theme.space.xs, gap: theme.space.sm },
+  list: { gap: theme.space.md },
 });

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { farDistance, type Coordinates } from "./distance";
 import type {
   LocationProblem,
   ReadPosition,
@@ -17,7 +18,13 @@ export type Verification =
   | { status: SubmitStage }
   | { status: "done"; result: VisitCreated }
   | { status: "noLocation"; problem: LocationProblem }
-  | { status: "failed"; error: unknown; lowAccuracy: boolean };
+  | {
+      status: "failed";
+      error: unknown;
+      lowAccuracy: boolean;
+      /** 스팟까지의 대략 거리. 좌표 대신 이 값만 남긴다. */
+      distance: string | null;
+    };
 
 export interface VerificationFlow {
   state: Verification;
@@ -29,6 +36,8 @@ export interface VerificationFlow {
 export function useVerification(
   readPosition: ReadPosition,
   submit: SubmitVisit,
+  spot: Coordinates,
+  onVerified: (result: VisitCreated) => void,
 ): VerificationFlow {
   const [state, setState] = useState<Verification>({ status: "idle" });
   const busy = useRef(false);
@@ -47,7 +56,8 @@ export function useVerification(
       return { status: "done", result };
     } catch (error: unknown) {
       const lowAccuracy = (position.accuracy ?? 0) > LOW_ACCURACY_M;
-      return { status: "failed", error, lowAccuracy };
+      const distance = farDistance(position, spot);
+      return { status: "failed", error, lowAccuracy, distance };
     }
   };
 
@@ -55,7 +65,9 @@ export function useVerification(
     if (busy.current) return;
     busy.current = true;
     try {
-      setState(await run(draft));
+      const next = await run(draft);
+      setState(next);
+      if (next.status === "done") onVerified(next.result);
     } finally {
       busy.current = false;
     }

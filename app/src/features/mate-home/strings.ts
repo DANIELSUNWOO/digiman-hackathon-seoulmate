@@ -71,7 +71,16 @@ export const strings = {
   mapsEmpty: "아직 만든 지도가 없어요",
   createMap: "지도 만들기",
   back: "뒤로",
-  newMapTitle: "지도 만들기",
+  // M-11 새 지도 (프로토타입 v9)
+  newMapTitle: "새 지도",
+  newMapHeading: "어떤 지도인가요?",
+  firstMapHeading: "첫 비밀지도를 만들어요",
+  newMapGuide:
+    "한 줄 소개는 매칭된 여행자가 지도를 고를 때 가장 먼저 보는 문장이에요.\n일본어로 자동 번역돼요.",
+  captionFieldNew: "한 줄 소개",
+  titlePlaceholderNew: "예: 망원동 빵집 지도",
+  captionPlaceholderNew: "예: 동네 사람만 아는 빵집들, 아침에 가면 좋아요",
+  createAndAddSpots: "스팟 추가하러 가기",
   editMapTitle: "지도 수정",
   titleField: "지도 이름",
   titlePlaceholder: "예: 혼자 가기 좋은 성수 카페",
@@ -92,13 +101,13 @@ export const strings = {
   addSpot: "스팟 추가",
   previewsTitle: "공개 스팟",
   previewsGuide:
-    "여행자가 지도를 고르기 전에 볼 수 있는 2곳이에요. 가장 자신 있는 곳을 골라 주세요",
+    "매칭된 여행자가 지도를 고를 때 미리 볼 수\n있는 2곳이에요.\n가장 자신 있는 곳을 골라 주세요.",
   previewsLockNotice:
     "공개 스팟은 다른 곳으로 바꾸기 전에는 고치거나 지울 수 없어요",
   previewsNeedSpots: "스팟을 2곳 이상 등록하면 고를 수 있어요",
   previewsLocked: "여행 중인 여행자가 있어 공개 스팟을 바꿀 수 없어요",
   previewsFull: "2곳까지만 고를 수 있어요. 바꾸려면 먼저 하나를 해제해 주세요",
-  previewSelected: "선택됨",
+  previewDone: "완료",
   previewRemaining: (count: number) => `${count}곳 더 고르세요`,
   errorPreviewCount: "공개 스팟은 2곳을 골라 주세요",
   errorSpotChanged: "스팟 목록이 바뀌었어요. 다시 들어와 주세요",

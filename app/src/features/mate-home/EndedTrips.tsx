@@ -1,5 +1,7 @@
 // M-20 메이트 홈의 끝난 여행. 누르면 앨범(M-40)으로 간다.
 import { useCallback, type ReactElement } from "react";
+import { StyleSheet, View } from "react-native";
+import { theme } from "../../theme";
 import { Card, Label } from "../../ui";
 import type { MateHomeApi } from "./api";
 import { albumTrips, tripLabel } from "./endedTripModel";
@@ -26,9 +28,11 @@ export function EndedTrips({
   if (state.status === "ready" && trips.length === 0) return null;
   return (
     <>
-      <Label weight="bold" language="ko">
-        {strings.endedSection}
-      </Label>
+      <View style={styles.section}>
+        <Label variant="label" tone="neutral" language="ko">
+          {strings.endedSection}
+        </Label>
+      </View>
       {state.status === "error" && (
         <LoadError error={state.error} onRetry={retry} />
       )}
@@ -66,3 +70,7 @@ function EndedTripCard({ trip, onPress }: EndedTripCardProps): ReactElement {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { marginTop: theme.space.sm },
+});

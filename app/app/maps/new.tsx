@@ -35,7 +35,8 @@ export default function NewMap() {
         ) : undefined
       }
       onBack={isOnboarding ? handleOnboardingBack : back}
-      onCreated={(mapId) => router.replace(`/maps/${mapId}`)}
+      // 만든 뒤에는 폼으로 돌아오지 않고 스팟 추가로 이어진다.
+      onCreated={(mapId) => router.replace(`/maps/${mapId}/spots/new`)}
     />
   );
 }

@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.color.labelDisable,
+    backgroundColor: theme.color.grey300,
   },
   on: { width: 18, backgroundColor: theme.color.brand },
 });

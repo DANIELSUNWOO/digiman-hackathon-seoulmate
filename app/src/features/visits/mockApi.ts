@@ -8,47 +8,71 @@ export type MockScenario = "data" | "empty" | "error" | "actionError";
 const PHOTO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8d+/efwAIvAN9pVxJRwAAAABJRU5ErkJggg==";
 
+/** 지금에서 minutes분 전의 서버 형식(KST) 시각 */
+function ago(minutes: number): string {
+  return new Date(Date.now() - minutes * 60_000 + 9 * 3_600_000)
+    .toISOString()
+    .replace("Z", "+09:00");
+}
+
 const VISITS: VisitRecord[] = [
   {
+    visitId: 803,
+    spot: { spotId: 33, name: "서울숲 북쪽 벤치" },
+    photoUrl: PHOTO,
+    review: {
+      original: "北側のベンチ、本当に静かでした。",
+      translated: "북쪽 벤치 정말 조용했어요.",
+      sourceLang: "ja",
+    },
+    verifiedAt: ago(0),
+    reaction: null,
+    comments: [],
+  },
+  {
     visitId: 802,
-    spot: { spotId: 32, name: "서울숲 은행나무길" },
+    spot: { spotId: 32, name: "붉은벽돌 로스터리" },
+    photoUrl: PHOTO,
+    review: {
+      original: "窓際の席、朝の光がきれいでした。",
+      translated: "창가 자리, 아침 햇살이 예뻤어요.",
+      sourceLang: "ja",
+    },
+    verifiedAt: ago(24 * 60),
+    reaction: "LIKE",
+    comments: [
+      {
+        commentId: 9001,
+        content: {
+          original: "로스터리 창가, 저도 제일 좋아하는 자리예요!",
+          translated: "焙煎所の窓際、私も大好きな席です！",
+          sourceLang: "ko",
+        },
+        createdAt: ago(23 * 60),
+      },
+    ],
+  },
+  {
+    visitId: 801,
+    spot: { spotId: 31, name: "서울숲 은행나무길" },
     photoUrl: "https://photo.invalid/missing.jpg",
     review: {
       original: "黄色い道がとてもきれいでした",
       translated: null,
       sourceLang: "ja",
     },
-    verifiedAt: "2026-11-29T16:20:00+09:00",
+    verifiedAt: ago(3 * 24 * 60),
     reaction: null,
     comments: [],
-  },
-  {
-    visitId: 801,
-    spot: { spotId: 31, name: "카페 어니언 성수" },
-    photoUrl: PHOTO,
-    review: {
-      original: "窓際の席が本当に落ち着きました",
-      translated: "창가 자리가 정말 편안했어요",
-      sourceLang: "ja",
-    },
-    verifiedAt: "2026-11-29T14:03:00+09:00",
-    reaction: "LIKE",
-    comments: [
-      {
-        commentId: 9001,
-        content: {
-          original: "거기 창가 최고죠!",
-          translated: "あの窓際は最高ですよね！",
-          sourceLang: "ko",
-        },
-        createdAt: "2026-11-29T14:10:00+09:00",
-      },
-    ],
   },
 ];
 
 /** 리액션·댓글이 반영되는 목. actionError는 읽기만 되고 쓰기는 실패한다. */
-export function createMockVisitsApi(scenario: MockScenario): VisitsApi {
+export function createMockVisitsApi(
+  scenario: MockScenario,
+  /** 상대 이름. 메이트 화면은 여행자, 여행자 화면은 메이트다. */
+  partnerName = "ゆき",
+): VisitsApi {
   let visits = scenario === "empty" ? [] : VISITS;
   let nextCommentId = 9100;
 
@@ -69,6 +93,11 @@ export function createMockVisitsApi(scenario: MockScenario): VisitsApi {
         throw new ApiError("NETWORK", "mock network error");
       return visits;
     },
+    getPartner: async () => {
+      if (scenario === "error")
+        throw new ApiError("NETWORK", "mock network error");
+      return { nickname: partnerName, profileImageUrl: null };
+    },
     setReaction: (visitId, reaction) =>
       write(visitId, (visit) => ({ ...visit, reaction })),
     clearReaction: (visitId) =>
@@ -81,7 +110,7 @@ export function createMockVisitsApi(scenario: MockScenario): VisitsApi {
           {
             commentId: nextCommentId++,
             content: { original, translated: null, sourceLang: "ko" },
-            createdAt: "2026-11-29T17:00:00+09:00",
+            createdAt: ago(0),
           },
         ],
       })),

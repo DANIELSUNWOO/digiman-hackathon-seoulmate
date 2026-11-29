@@ -28,7 +28,7 @@ export function RecentVisit({
   const latest = latestVisited(matches);
   return (
     <View style={styles.section}>
-      <Label weight="bold" language="ko">
+      <Label variant="label" tone="neutral" language="ko">
         {strings.recentSection}
       </Label>
       <LocationNotice />
@@ -69,12 +69,14 @@ function RecentCard({ api, match, onPress }: RecentCardProps): ReactElement {
       <View style={styles.row}>
         <Thumbnail key={visit.photoUrl} url={visit.photoUrl} />
         <View style={styles.text}>
-          <Label weight="semibold" language="ko">
+          <Label variant="body2" weight="semibold" language="ko">
             {strings.recentVisit(partner.nickname, visit.spot.name)}
           </Label>
-          <Label variant="caption" tone="desc" language="ko">
-            {relativeTime(visit.verifiedAt, Date.now())}
-          </Label>
+          <View style={styles.time}>
+            <Label variant="caption" tone="desc" language="ko">
+              {relativeTime(visit.verifiedAt, Date.now())}
+            </Label>
+          </View>
         </View>
       </View>
     </Card>
@@ -102,13 +104,14 @@ function NoVisit(): ReactElement {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: theme.space.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  section: { gap: theme.space.sm, marginTop: theme.space.sm },
+  row: { flexDirection: "row", gap: theme.space.md },
   text: { flex: 1 },
+  time: { marginTop: "auto", alignSelf: "flex-end" },
   photo: {
     width: PHOTO_SIZE,
     height: PHOTO_SIZE,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.buttonSmall,
     backgroundColor: theme.color.surface2,
   },
 });

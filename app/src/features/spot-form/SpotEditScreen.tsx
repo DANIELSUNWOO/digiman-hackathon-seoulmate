@@ -50,7 +50,7 @@ export function SpotEditScreen({
     );
   return (
     <Screen>
-      <AppBar title={strings.editTitle} language="ko" onBack={onBack} />
+      <AppBar title={strings.title} language="ko" onBack={onBack} />
       {state.status === "loading" && <Loading shape="form" />}
       {state.status === "error" && (
         <LoadError error={state.error} onRetry={retry} />

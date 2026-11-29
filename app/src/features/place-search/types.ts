@@ -10,3 +10,11 @@ export interface PlaceResult {
   /** 네이버 분류의 마지막 단계 */
   category: string | null;
 }
+
+/** 결과 줄과 확인 시트의 둘째 줄: "업종 · 주소". 둘 다 없으면 빈 문자열 */
+export function placeDetail({
+  category,
+  address,
+}: Pick<PlaceResult, "category" | "address">): string {
+  return [category, address].filter(Boolean).join(" · ");
+}

@@ -1,6 +1,8 @@
 // 앨범 화면에 쓰는 날짜 계산. 서버 날짜는 KST라 문자열에서 잘라 쓴다.
+import type { ViewerLang } from "../translation";
 import type { VisitRecord } from "../visits";
-import type { TripRange } from "./types";
+import { strings } from "./strings";
+import type { Album, TripRange } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,4 +39,26 @@ export function tripPeriod({ startDate, endDate }: TripRange): string {
 /** 시작일과 종료일을 모두 센다. */
 export function tripDays({ startDate, endDate }: TripRange): number {
   return Math.round((Date.parse(endDate) - Date.parse(startDate)) / DAY_MS) + 1;
+}
+
+export interface AlbumHeading {
+  title: string;
+  /** 제목에 쓸 글꼴의 언어 */
+  lang: ViewerLang;
+}
+
+/**
+ * 서버의 제목 기본값은 한국어 지도 이름이라 "누구의 서울, 며칠"로 바꿔 보여 준다.
+ * 따로 정한 제목(지도 이름과 다름)은 그대로 둔다. 지도 정보가 없으면 비교할 수
+ * 없어 저장한 제목을 쓴다.
+ */
+export function albumHeading(
+  { title, map, traveler }: Album,
+  days: number | null,
+  lang: ViewerLang,
+): AlbumHeading {
+  const custom = Boolean(title && title !== map?.title);
+  if (!custom && traveler)
+    return { title: strings[lang].tripTitle(traveler.nickname, days), lang };
+  return title ? { title, lang: "ko" } : { title: strings[lang].title, lang };
 }

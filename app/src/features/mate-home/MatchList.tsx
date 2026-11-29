@@ -5,12 +5,15 @@ import { FlagJpIllustration } from "../../brandAssets";
 import { theme } from "../../theme";
 import { Card, Label, useFontFamily } from "../../ui";
 import { Avatar } from "../avatar";
+import { GoalBar } from "../visit-verify/GoalBar";
+import { progressView } from "../visit-verify/progress";
 import { tripLabel } from "./endedTripModel";
 import { chatRemaining, sortByLastVisit } from "./model";
-import { ProgressBar } from "./ProgressBar";
 import { StatusPill } from "./StatusPill";
 import { strings } from "./strings";
 import type { MatchItem } from "./types";
+
+const FLAG_SIZE = 18;
 
 export interface MatchListProps {
   matches: readonly MatchItem[];
@@ -41,18 +44,22 @@ interface MatchCardProps {
 
 function MatchCard({ match, onPress }: MatchCardProps): ReactElement {
   const { partner, trip } = match;
+  const bold = useFontFamily("bold", "ja");
   return (
     <Card onPress={onPress}>
       <View style={styles.body}>
         <View style={styles.row}>
-          <Avatar url={partner.profileImageUrl ?? null} />
+          <Avatar
+            url={partner.profileImageUrl ?? null}
+            size={theme.size.thumbnail}
+          />
           <View style={styles.who}>
-            <Label weight="bold" language="ja">
+            <Text numberOfLines={1} style={[styles.name, { fontFamily: bold }]}>
               {partner.nickname}
-            </Label>
+            </Text>
             {trip && (
               <View style={styles.meta}>
-                <FlagJpIllustration size={theme.size.iconInline} />
+                <FlagJpIllustration size={FLAG_SIZE} />
                 <Label variant="caption" tone="desc" language="ko">
                   {tripLabel(trip)}
                 </Label>
@@ -77,11 +84,12 @@ function Progress({ match }: { match: MatchItem }): ReactElement {
       </Label>
     );
   const remaining = chatRemaining(match);
+  const title = strings.checkIns(progress.visited, progress.total);
   return (
-    <View style={styles.progress}>
+    <View>
       <View style={styles.between}>
-        <Label weight="semibold" language="ko">
-          {strings.checkIns(progress.visited, progress.total)}
+        <Label variant="caption" weight="semibold" tone="neutral" language="ko">
+          {title}
         </Label>
         {remaining === 0 ? (
           <Text style={[styles.chatOk, { fontFamily: bold }]}>
@@ -89,31 +97,42 @@ function Progress({ match }: { match: MatchItem }): ReactElement {
           </Text>
         ) : (
           remaining !== null && (
-            <Label variant="caption" tone="desc" language="ko">
+            <Label variant="caption" tone="alt" language="ko">
               {strings.chatLeft(remaining)}
             </Label>
           )
         )}
       </View>
-      <ProgressBar value={progress.visited} max={progress.total} />
+      <GoalBar
+        label={title}
+        value={progress.visited}
+        max={progress.total}
+        goalAt={progressView(progress).chatAt}
+        reached={remaining === 0}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: theme.space.md },
+  body: { gap: theme.space.lg },
   row: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
   who: { flex: 1 },
-  meta: { flexDirection: "row", alignItems: "center", gap: theme.space.xs },
-  progress: { gap: theme.space.sm },
+  name: {
+    fontSize: theme.typography.list.fontSize,
+    lineHeight: theme.typography.list.lineHeight,
+    color: theme.color.labelNormal,
+  },
+  meta: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   between: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: theme.space.sm,
   },
   chatOk: {
     fontSize: theme.typography.caption.fontSize,
     lineHeight: theme.typography.caption.lineHeight,
-    color: theme.color.positive,
+    color: theme.color.brandDeep,
   },
 });

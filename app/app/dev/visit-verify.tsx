@@ -21,7 +21,13 @@ const SCENARIOS: MockScenario[] = [
   "error",
   "denied",
 ];
-const LOCATIONS: MockLocation[] = ["ok", "denied", "off", "unavailable"];
+const LOCATIONS: MockLocation[] = [
+  "ok",
+  "slow",
+  "denied",
+  "off",
+  "unavailable",
+];
 const SUBMITS: MockSubmit[] = ["ok", "far", "uploadFail", "already"];
 
 // 방문 인증 확인용 경로. 코스 지도 없이 들어온다. 개발 빌드에서만 열린다.
@@ -29,6 +35,8 @@ export default function DevVisitVerify(): ReactElement {
   const [scenario, setScenario] = useState<MockScenario>("data");
   const [location, setLocation] = useState<MockLocation>("ok");
   const [submit, setSubmit] = useState<MockSubmit>("ok");
+  // 화면을 벗어났다 돌아온 것처럼 새로 만든다.
+  const [visit, setVisit] = useState(0);
   const api = useMemo(
     () => createMockVerifyApi(scenario, submit),
     [scenario, submit],
@@ -38,41 +46,79 @@ export default function DevVisitVerify(): ReactElement {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.color.surface }}>
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: theme.space.sm,
-          paddingHorizontal: theme.space.screen,
-        }}
-      >
-        <Choices values={SCENARIOS} value={scenario} onChange={setScenario} />
-        <Choices
-          prefix="위치 "
-          values={LOCATIONS}
-          value={location}
-          onChange={setLocation}
-        />
-        <Choices
-          prefix="제출 "
-          values={SUBMITS}
-          value={submit}
-          onChange={setSubmit}
-        />
-        <RealRouteEntry />
-      </View>
+      <DevTools
+        scenario={scenario}
+        location={location}
+        submit={submit}
+        onScenario={setScenario}
+        onLocation={setLocation}
+        onSubmit={setSubmit}
+      />
       {/* 시나리오가 바뀌면 화면을 새로 만든다. */}
-      <View key={`${scenario}-${submit}`} style={{ flex: 1 }}>
+      <View key={`${scenario}-${submit}-${visit}`} style={{ flex: 1 }}>
         <VisitVerifyScreen
           api={api}
           pickPhoto={scenario === "denied" ? deniedPicker : undefined}
           readPosition={readPosition}
           matchId={101}
           spotId={31}
-          onBack={() => {}}
+          onBack={() => setVisit((value) => value + 1)}
+          onOpenChat={() => {}}
         />
       </View>
     </SafeAreaView>
+  );
+}
+
+interface DevToolsProps {
+  scenario: MockScenario;
+  location: MockLocation;
+  submit: MockSubmit;
+  onScenario: (value: MockScenario) => void;
+  onLocation: (value: MockLocation) => void;
+  onSubmit: (value: MockSubmit) => void;
+}
+
+function DevTools({
+  scenario,
+  location,
+  submit,
+  onScenario,
+  onLocation,
+  onSubmit,
+}: DevToolsProps): ReactElement {
+  const [tools, setTools] = useState(true);
+  return (
+    <>
+      <Chip
+        label={tools ? "도구 숨기기" : "도구"}
+        onPress={() => setTools((value) => !value)}
+      />
+      <View
+        style={{
+          display: tools ? "flex" : "none",
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: theme.space.sm,
+          paddingHorizontal: theme.space.screen,
+        }}
+      >
+        <Choices values={SCENARIOS} value={scenario} onChange={onScenario} />
+        <Choices
+          prefix="위치 "
+          values={LOCATIONS}
+          value={location}
+          onChange={onLocation}
+        />
+        <Choices
+          prefix="제출 "
+          values={SUBMITS}
+          value={submit}
+          onChange={onSubmit}
+        />
+        <RealRouteEntry />
+      </View>
+    </>
   );
 }
 

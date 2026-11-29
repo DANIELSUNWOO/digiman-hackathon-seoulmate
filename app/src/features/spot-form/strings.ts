@@ -1,7 +1,18 @@
-// 메이트 화면이라 한국어만 쓴다. M-13 최신 디자인을 받기 전 문구다.
+// 메이트 화면이라 한국어만 쓴다. 문구는 프로토타입 v9의 M-12·M-13을 따른다.
 export const strings = {
+  // M-12 스팟 추가
+  hubTitle: "스팟 추가",
+  searchPlaces: "가게·장소 이름으로 검색",
+  registeredBefore: "등록한 스팟 ",
+  registeredAfter: "곳",
+  enoughSpots: "조건 충족",
+  spotsShort: (count: number) => `${count}곳 더 필요`,
+  needSpots: (min: number) => `스팟을 ${min}곳 이상 등록하세요`,
+  pickPreviews: (count: number) => `공개 스팟 ${count}곳 고르기`,
+  removeNamed: (name: string) => `${name} 삭제`,
+  // M-13
   title: "스팟 정보",
-  photos: (count: number, max: number) => `사진 ${count} / ${max}`,
+  addPhoto: (max: number) => `사진 추가 (최대 ${max}장)`,
   takePhoto: "카메라로 찍기",
   choosePhoto: "앨범에서 고르기",
   preparing: "사진을 준비하고 있어요",
@@ -12,11 +23,10 @@ export const strings = {
   openSettings: "설정 열기",
   photoFailed: "사진을 불러오지 못했어요. 다시 시도해 주세요",
   nameField: "스팟 이름",
-  reviewField: "소개 (선택)",
-  reviewPlaceholder: "어떤 곳인지 소개해 주세요",
-  reasonField: "추천 이유 (선택)",
-  reasonPlaceholder: "여행자에게 권하는 이유를 알려 주세요",
-  translated: "여행자에게는 일본어로 번역해 보여 줘요",
+  reviewField: "소개",
+  reviewPlaceholder: "여행자에게 알려 주고 싶은 이야기",
+  reasonField: "추천 이유",
+  reasonPlaceholder: "한 줄로 추천 이유",
   save: "저장",
   saving: "저장 중",
   uploading: (index: number, total: number) =>
@@ -30,7 +40,6 @@ export const strings = {
   errorLocked: "여행 중인 여행자가 있어 지금은 바꿀 수 없어요",
   errorValidation: "입력한 내용을 확인해 주세요",
   errorDefault: "저장하지 못했어요. 다시 시도해 주세요",
-  editTitle: "스팟 수정",
   editLocked:
     "여행 중인 여행자가 있어 이 스팟은 고치거나 지울 수 없어요. 새 스팟 추가는 할 수 있어요",
   editPreview:

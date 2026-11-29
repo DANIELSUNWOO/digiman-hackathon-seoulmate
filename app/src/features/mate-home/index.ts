@@ -1,13 +1,17 @@
 export { mateHomeApi, type MateHomeApi } from "./api";
 export { BackButton } from "./BackButton";
 export { ConfirmDelete } from "./ConfirmDelete";
+export { FieldLabel } from "./FieldLabel";
 export { LoadError, Loading } from "./LoadStatus";
 export { MapDetailScreen } from "./MapDetailScreen";
+export { MAP_MIN_SPOTS, MAP_PREVIEW_SPOTS } from "./model";
 export { EditMapScreen, NewMapScreen } from "./MapFormScreen";
 export { MateHomeScreen } from "./MateHomeScreen";
 export { MyMapsScreen } from "./MyMapsScreen";
+export { PageFooter } from "./PageFooter";
 export { PreviewSelectScreen } from "./PreviewSelectScreen";
 export { parseMapId, useBackOr } from "./routing";
+export { StatusPill } from "./StatusPill";
 export type { MapSpot } from "./types";
 export { useIsMounted } from "./useIsMounted";
 export { useMapWithLock } from "./useMapWithLock";

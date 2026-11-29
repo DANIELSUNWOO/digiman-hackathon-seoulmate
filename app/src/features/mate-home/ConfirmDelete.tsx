@@ -14,6 +14,8 @@ export interface ConfirmDeleteProps {
   disabled?: boolean;
   /** 시트를 여는 자리를 버튼 대신 글자 링크로 둔다. */
   link?: boolean;
+  /** 버튼 대신 다른 모양(아이콘 등)으로 시트를 연다. */
+  renderTrigger?: (show: () => void) => ReactElement;
   onDelete: () => Promise<void>;
   onDeleted: () => void;
   errorText: (cause: unknown) => string;
@@ -73,7 +75,7 @@ export function ConfirmDelete(props: ConfirmDeleteProps): ReactElement {
     useConfirmDelete(props);
   return (
     <>
-      <Trigger {...props} onPress={show} />
+      {props.renderTrigger?.(show) ?? <Trigger {...props} onPress={show} />}
       <BottomSheet visible={open} onClose={close}>
         <View style={{ gap: theme.space.md }}>
           <Label weight="bold" center language="ko">

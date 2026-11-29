@@ -33,5 +33,8 @@ export function useLoad<T>(load: () => Promise<T>) {
     setAttempt((value) => value + 1);
   };
 
-  return { state, retry };
+  /** 보던 내용을 둔 채 다시 불러온다. */
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+
+  return { state, retry, reload };
 }

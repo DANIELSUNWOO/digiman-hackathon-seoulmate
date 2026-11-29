@@ -38,7 +38,6 @@ export function EditSpotForm({
 
   return (
     <SpotFormScreen
-      title={strings.editTitle}
       location={{ name, address, lat, lng }}
       fields={fields}
       saving={saving}

@@ -6,12 +6,16 @@ import type { SpotLocation } from "./types";
 /** 서버 SPOT-01의 name 상한 */
 export const NAME_MAX = 100;
 
+/** 확인 시트에 보여 주는 장소. category는 저장하지 않는다. */
+export interface DraftPlace extends SpotLocation {
+  category: string | null;
+}
+
 export interface SpotDraft {
   /** 고른 장소. 시트가 닫히는 동안에도 내용이 남도록 비우지 않는다. */
-  draft: SpotLocation | null;
+  draft: DraftPlace | null;
   visible: boolean;
   select: (place: PlaceResult) => void;
-  rename: (name: string) => void;
   confirm: () => void;
   cancel: () => void;
   dismissed: () => void;
@@ -20,26 +24,23 @@ export interface SpotDraft {
 export function useSpotDraft(
   onPicked: (location: SpotLocation) => void,
 ): SpotDraft {
-  const [draft, setDraft] = useState<SpotLocation | null>(null);
+  const [draft, setDraft] = useState<DraftPlace | null>(null);
   const [visible, setVisible] = useState(false);
   // 시트가 다 닫힌 뒤에 넘긴다. 연속으로 눌러도 한 번만 넘어간다.
   const confirmed = useRef<SpotLocation | null>(null);
 
-  const select = ({ name, address, lat, lng }: PlaceResult): void => {
+  const select = (place: PlaceResult): void => {
     Keyboard.dismiss();
     confirmed.current = null;
-    setDraft({ name: name.slice(0, NAME_MAX), address, lat, lng });
+    setDraft({ ...place, name: place.name.slice(0, NAME_MAX) });
     setVisible(true);
-  };
-
-  const rename = (name: string): void => {
-    setDraft((previous) => previous && { ...previous, name });
   };
 
   const confirm = (): void => {
     const name = draft?.name.trim();
     if (!draft || !name || !visible) return;
-    confirmed.current = { ...draft, name };
+    const { address, lat, lng } = draft;
+    confirmed.current = { name, address, lat, lng };
     setVisible(false);
   };
 
@@ -51,5 +52,5 @@ export function useSpotDraft(
     if (location) onPicked(location);
   };
 
-  return { draft, visible, select, rename, confirm, cancel, dismissed };
+  return { draft, visible, select, confirm, cancel, dismissed };
 }

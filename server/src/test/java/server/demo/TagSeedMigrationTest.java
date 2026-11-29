@@ -38,8 +38,8 @@ class TagSeedMigrationTest {
     @Autowired DemoDataSeeder seeder;
 
     @BeforeEach
-    void runV3ThenV4() {
-        for (String file : List.of("V3__seed_tags.sql", "V4__design_final_tags.sql")) {
+    void runTagMigrations() {
+        for (String file : List.of("V3__seed_tags.sql", "V4__design_final_tags.sql", "V7__rename_tags_ko.sql")) {
             ScriptUtils.executeSqlScript(DataSourceUtils.getConnection(dataSource),
                     new EncodedResource(new ClassPathResource("db/migration/" + file), StandardCharsets.UTF_8));
         }
@@ -55,6 +55,19 @@ class TagSeedMigrationTest {
         assertThat(all).filteredOn(t -> t.getDepth() == 3).hasSize(87);
         // 예전(V3) 분류는 남지 않는다
         assertThat(all).noneMatch(t -> "SPORTS".equals(t.getCategory()) || "WELLNESS".equals(t.getCategory()));
+    }
+
+    @Test
+    void V7_은_한국어_이름_두_개만_바꾸고_일본어와_세부는_그대로다() {
+        List<Tag> all = tagRepository.findAllByOrderByDepthAscIdAsc();
+        assertThat(all).extracting(Tag::getNameKo).contains("화장품 쇼핑", "고깃집").doesNotContain("코스메 쇼핑", "고기");
+        Tag cosmetics = all.stream().filter(t -> "화장품 쇼핑".equals(t.getNameKo())).findFirst().orElseThrow();
+        Tag meat = all.stream().filter(t -> "고깃집".equals(t.getNameKo())).findFirst().orElseThrow();
+        assertThat(cosmetics.getNameJa()).isEqualTo("コスメ");
+        assertThat(meat.getNameJa()).isEqualTo("焼肉");
+        // 세부(올리브영 등)는 바뀐 이름의 항목 아래 그대로 남는다
+        assertThat(all).filteredOn(t -> cosmetics.getId().equals(t.getParentId()))
+                .extracting(Tag::getNameKo).contains("올리브영", "한국 브랜드", "로드숍");
     }
 
     @Test

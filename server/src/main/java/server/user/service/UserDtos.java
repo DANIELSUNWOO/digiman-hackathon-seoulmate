@@ -8,6 +8,7 @@ import server.user.domain.GenderPref;
 import server.user.domain.MatchPreference;
 import jakarta.validation.constraints.*;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,7 +51,8 @@ public final class UserDtos {
             String nickname, String gender, Integer birthYear, Integer ageGroup,
             String profileImageUrl, String bio, String verifyStatus,
             List<TagService.TagView> tags, Onboarding onboarding,
-            Slots slots, Capacity matchCapacity) {}
+            Slots slots, Capacity matchCapacity,
+            OffsetDateTime joinedAt) {}   // C-02 마이페이지 가입일 (회원 등록 시각, KST)
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Onboarding(boolean verified, boolean profile, boolean tags, Boolean preferences, Boolean trip) {}

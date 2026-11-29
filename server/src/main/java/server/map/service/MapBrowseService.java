@@ -167,7 +167,8 @@ public class MapBrowseService {
                         UserSummary.of(mateById.get(c.mateId()), today), c.pinCount(),
                         Times.kst(c.updatedAt()), c.selectedCount(), myMatchByMap.get(c.mapId()),
                         tags.areaView(c.areaTagId(), lang),
-                        photosByMap.getOrDefault(c.mapId(), List.of())))
+                        photosByMap.getOrDefault(c.mapId(), List.of()),
+                        c.commonTagCount()))
                 .toList();
         EmptyReason empty = result.totalCount() == 0 ? EmptyReason.NO_MAP_IN_RANGE : null;
         return new MapBrowseResponse(cards, result.totalCount(), empty, result.page(), result.hasNext(), areas);
@@ -289,7 +290,28 @@ public class MapBrowseService {
                 LocalizedText.of(map.getCaption(), map.getCaptionTranslated(), MAP_LANG),
                 mate == null ? null : UserSummary.of(mate, today),
                 spotCount, spotCount - previews.size(), Times.kst(map.getUpdatedAt()),
-                previews, myMatchId, slots);
+                previews, myMatchId, slots,
+                mate == null ? List.of() : commonTastes(ctx.traveler(), mate.getId()));
+    }
+
+    /**
+     * T-11b 「共通の好み」: 목록 카드의 commonTasteCount 와 같은 규칙으로 센 겹치는 취향
+     * (동네 제외, 세부는 2단계 항목으로 묶음). 이름은 여행자 언어, 순서는 태그 id 순.
+     */
+    private List<CommonTaste> commonTastes(User traveler, UUID mateId) {
+        TagIndex tags = TagIndex.of(queries.findAllTags());
+        Set<Long> common = new HashSet<>(tags.tasteKeys(tagIdsOf(traveler.getId())));
+        common.retainAll(tags.tasteKeys(tagIdsOf(mateId)));
+        return common.stream()
+                .map(id -> tags.byId().get(id))
+                .filter(java.util.Objects::nonNull)                 // 태그 표에 없는 id 는 이름이 없어 뺀다
+                .sorted(java.util.Comparator.comparing(Tag::getId))
+                .map(t -> new CommonTaste(t.getId(), t.nameIn(traveler.getLanguage())))
+                .toList();
+    }
+
+    private Set<Long> tagIdsOf(UUID userId) {
+        return userTagRepository.findByUserId(userId).stream().map(UserTag::getTagId).collect(Collectors.toSet());
     }
 
     // ---------- 내부 ----------
@@ -366,7 +388,11 @@ public class MapBrowseService {
 
     public record MapCard(Long mapId, LocalizedText title, UserSummary mate, long pinCount,
                           OffsetDateTime lastUpdatedAt, long selectedCount, Long myMatchId, AreaView area,
-                          List<String> previewPhotos) {
+                          List<String> previewPhotos, int commonTasteCount) {
+    }
+
+    /** 여행자와 메이트가 겹치는 취향 하나 (2단계 항목, 여행자 언어 이름) */
+    public record CommonTaste(Long tagId, String name) {
     }
 
     public record MapBrowseResponse(List<MapCard> items, long totalCount, EmptyReason emptyReason,
@@ -382,6 +408,7 @@ public class MapBrowseService {
 
     public record MapPreview(Long mapId, LocalizedText title, LocalizedText caption, UserSummary mate,
                              long spotCount, long hiddenSpotCount, OffsetDateTime lastUpdatedAt,
-                             List<PreviewSpot> previewSpots, Long myMatchId, Slots slots) {
+                             List<PreviewSpot> previewSpots, Long myMatchId, Slots slots,
+                             List<CommonTaste> commonTastes) {
     }
 }

@@ -2,6 +2,7 @@
 
 > 기준 문서: 요구사항정의서 v3.5, ERD v2.6, **디자인 개발 전달 패키지 v4 (화면 명세 74화면 · 프로토타입 v9 블루 · 시연 플로우, 11/26)**. 요구사항정의서와 다르면 화면 명세를 따른다
 > v1.9.2 (11/29): 지도 고르기 카드(MAP-07)에 공개 스팟 사진 `previewPhotos` 추가 (T-11 카드 사진 2장). 다른 필드와 목록 조건·정렬은 그대로
+> v1.9.3 (11/29): 디자인 최종본(11/28) 반영. 카드 「好みNつ一致」용 `commonTasteCount`(MAP-07), 미리보기 「共通の好み」용 `commonTastes`(MAP-08), 마이페이지 가입일 `joinedAt`(USER-01), 취향 한국어 이름 「코스메 쇼핑」→「화장품 쇼핑」·「고기」→「고깃집」(V7, TAG-01). 비밀지도 수정 정책(고른 시점으로 고정, 메이트는 언제든 수정)은 결선 이후로 미루고 지금은 여행 중 잠금(MAP_LOCKED) 유지
 > v1.9.1 (11/28): 팀 회의(11/27) 결정으로 **상호 후기(REVIEW-01 ~ 03, T-32 · M-41 · C-02a)는 결선 범위에서 뺀다.** 서버 API는 지우지 않고 남겨 두되 앱은 부르지 않는다. 방문 인증 때 쓰는 방문 후기(VISIT-01 `review`)는 그대로다
 > v1.9 변경: 디자이너 최종본(11/26) 서버 반영 시작. 취향 목록을 최종 디자인으로 교체(V4: 분류 11개, TAG-01), 지도 고르기에 동네 필터(MAP-07 `areaTagId`·`area`·`areas`)와 추천순에서 동네 제외, 받은 후기 모음 REVIEW-03 추가(C-02a), 상호 후기 번역(V5, REVIEW-02). TAG-01 3단계 트리, TAG-02 개수 제한 해제 · 세부 저장 · 여행자 동네 저장, 메이트는 회원 등록 때 바로 인증 완료(AUTH-01, V6). 장소 검색 PLACE-01 추가(스팟 등록용, 네이버 지역 검색을 서버가 대신 호출). 6장 5 · 12~21번에 반영 상태 표시
 > v1.8 변경: 디자이너 최종본 반영. API 동작은 바뀌지 않았다. 3장에 새 화면(T-05b, T-12a, T-29, T-30a, C-07, C-02a, M-00, M-04b) 매핑 추가, 4장에 시연 방식(프로토타입 + 실제 앱) 추가, 6장에 11/26 2차 디자인 변경과 서버 영향(12~20번, 결선 범위 결정 대기) 추가. 문서 안에서 서로 다르던 곳 정리: 0-4 닉네임 예시(2~8자), MATCH-08 에러 설명, BLOCK-01 사유 목록·문장, 장소 검색(SPOT-01, 6장 5번). TAG-01 · TAG-02 · USER-01 응답에 `category` 추가, 취향 전체 최대 14개 (서버 A `feature/sa-tag-category`)
@@ -288,13 +289,15 @@ Supabase 가입 직후 한 번 호출해서 서비스용 회원(USERS)을 만든
   "verifyStatus": "VERIFIED",
   "tags": [ { "tagId": 8, "category": "FOOD", "name": "カフェ", "parentId": 1 } ],
   "onboarding": { "verified": true, "profile": true, "tags": true, "preferences": true, "trip": false },
-  "slots": { "total": 5, "used": 0 }
+  "slots": { "total": 5, "used": 0 },
+  "joinedAt": "2026-11-27T15:41:00+09:00"
 }
 ```
 
 - 여행자 칸은 무료 5칸이다 (`total` = USERS.match_slots, 기본 5).
 - 메이트는 `slots` 대신 `"matchCapacity": { "active": 3, "max": 10 }`를 내려준다 (메이트 홈의 n / 10).
 - 메이트의 `onboarding`에는 preferences, trip이 없다.
+- `joinedAt` (v1.9.3): 회원 등록(AUTH-01) 시각, KST. 마이페이지(C-02) 프로필 카드의 가입일.
 
 #### USER-02 여권 인증
 `POST /users/me/verification` · 로그인 · F-04
@@ -680,7 +683,8 @@ const { data } = supabase.storage.from('images').getPublicUrl(path)  // data.pub
       "selectedCount": 24,
       "myMatchId": null,
       "area": { "tagId": 70, "name": "聖水" },
-      "previewPhotos": ["https://.../spot/…/a.jpg", "https://.../spot/…/b.jpg"]
+      "previewPhotos": ["https://.../spot/…/a.jpg", "https://.../spot/…/b.jpg"],
+      "commonTasteCount": 2
     }
   ],
   "areas": [ { "tagId": 70, "name": "聖水", "mapCount": 3 }, { "tagId": 71, "name": "延南洞", "mapCount": 2 } ],
@@ -704,6 +708,7 @@ const { data } = supabase.storage.from('images').getPublicUrl(path)  // data.pub
 | areas (v1.9) | 미니 지도에 그릴 동네별 지도 수. 핀 개수 필터까지 적용하고 **동네 필터는 적용하기 전** 숫자라, 동네를 눌러도 다른 동네 숫자가 사라지지 않는다. 동네 6곳이 항상 TAG-01 순서로 들어가고, 지도가 없으면 `mapCount = 0` |
 | totalCount | 필터를 적용한 전체 지도 수. 핀 개수 시트(T-11c)에서 범위를 바꿀 때 `size=1`로 불러 이 값만 버튼에 써도 된다 |
 | previewPhotos (v1.9.2) | 카드 사진. `string[]`, 항상 배열(`null` 아님). 공개 스팟(MAP-06)마다 **첫 사진 1장**을 공개 스팟 순서대로 담는다 = MAP-08 각 `previewSpots[i].photos[0]`. 사진이 없는 공개 스팟은 건너뛰고 다른 사진으로 채우지 않아서 0~2장이다. 비공개 스팟 사진과 방문 인증 사진은 넣지 않는다 |
+| commonTasteCount (v1.9.3) | 카드 「好みNつ一致」의 N. 아래 추천순에 쓰는 겹치는 취향 수와 같은 값(동네 제외, 세부는 항목으로 묶음). 0이면 앱은 라벨을 숨긴다 |
 
 - 추천순 = 여행자와 메이트가 겹치는 취향 수가 많은 순. **동네(AREA)는 세지 않고**, 3단계 세부는 그 위 2단계 항목으로 묶어서 센다 (예: 여행자 "노포" + 메이트 "로컬 식당" = 1개 겹침). 정렬 값이 같으면 겹치는 취향 수 → 여행자가 고른 동네의 지도인지 → 최근 업데이트 → mapId 순으로 정한다 (다음 페이지에서 중복·누락이 없도록).
 - `emptyReason` (items가 비었을 때만): `NO_MATE` = 매칭 조건에 맞는 메이트가 0명 → T-18 / `NO_MAP_IN_RANGE` = 메이트는 있지만 핀 개수 범위에 맞는 지도가 0개 → T-11 빈 화면 ("条件をリセット").
@@ -734,13 +739,15 @@ const { data } = supabase.storage.from('images').getPublicUrl(path)  // data.pub
       "photos": ["https://..."], "reason": { ... }, "review": { ... } }
   ],
   "myMatchId": null,
-  "slots": { "total": 5, "used": 2 }
+  "slots": { "total": 5, "used": 2 },
+  "commonTastes": [ { "tagId": 12, "name": "BTS" }, { "tagId": 21, "name": "ローカル食堂" } ]
 }
 ```
 
 - **숨긴 스팟은 개수(`hiddenSpotCount`)만 준다.** 이름·사진·좌표는 응답에 넣지 않는다. 앱의 회색 자물쇠 핀은 실제 위치가 아닌 장식용 위치에 그린다.
 - `myMatchId`가 있으면 이미 고른 지도다. 앱은 "この地図をやめる"를 보여 주고, 누르면 MATCH-07을 부른다.
 - `slots.used`가 total과 같으면 앱은 "枠がいっぱいです（5 / 5）"로 선택 버튼을 막는다.
+- `commonTastes` (v1.9.3): 메이트 프로필의 「共通の好み」 태그. MAP-07 `commonTasteCount`와 같은 규칙이라 개수가 같다(동네 제외, 여행자의 세부와 메이트의 항목은 같은 항목으로 본다). `tagId`는 2단계 항목 id, `name`은 여행자 언어, 순서는 tagId 순. 없으면 빈 배열.
 
 | 상태 | 코드 | 상황 |
 | --- | --- | --- |

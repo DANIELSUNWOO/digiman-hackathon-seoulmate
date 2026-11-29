@@ -104,7 +104,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="map"
         options={{
-          title: ko ? "지도" : "地図",
+          title: ko ? "지도" : "秘密の地図",
           tabBarIcon: ({ focused }) => (
             <MapTrifold
               color={focused ? theme.color.brandDeep : theme.color.labelAssist}

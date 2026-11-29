@@ -1,4 +1,10 @@
-import React, { type ComponentRef, useEffect, useRef } from "react";
+import React, {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
+import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,6 +20,8 @@ import {
   ArrowClockwise,
   Check,
   Checks,
+  DotsThreeVertical,
+  Images,
   LockSimple,
   MapTrifold,
   PaperPlaneRight,
@@ -160,6 +168,7 @@ export function ChatRoomView({
   onRequestOpenChat,
   onSafetyMenu,
   onReportMessage,
+  onOpenAlbum,
 }: ChatRoomViewProps) {
   const strings = chatStrings[language];
   const reducedMotion = useReducedMotion();
@@ -167,6 +176,43 @@ export function ChatRoomView({
   const captionFont = useFontFamily("regular", language);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const prevCountRef = useRef(0);
+  const nearEndRef = useRef(true);
+  const draggingRef = useRef(false);
+  const focusedRef = useRef(false);
+  const generationRef = useRef(0);
+  const frameRef = useRef<number | null>(null);
+
+  function scheduleEnd(force = false) {
+    if (
+      !focusedRef.current ||
+      (!force && (!nearEndRef.current || draggingRef.current))
+    )
+      return;
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    const generation = ++generationRef.current;
+    frameRef.current = requestAnimationFrame(() => {
+      if (generation !== generationRef.current) return;
+      frameRef.current = null;
+      if (
+        focusedRef.current &&
+        (force || (nearEndRef.current && !draggingRef.current))
+      ) {
+        scrollRef.current?.scrollToEnd?.({ animated: !reducedMotion });
+      }
+    });
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      return () => {
+        focusedRef.current = false;
+        generationRef.current++;
+        if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      };
+    }, []),
+  );
 
   const partnerName = match
     ? resolvePartnerName(match.partner, language)
@@ -193,9 +239,8 @@ export function ChatRoomView({
 
   useEffect(() => {
     if (messages.length > prevCountRef.current) {
-      requestAnimationFrame(() => {
-        scrollRef.current?.scrollToEnd?.({ animated: !reducedMotion });
-      });
+      nearEndRef.current = true;
+      scheduleEnd(true);
     }
     prevCountRef.current = messages.length;
   }, [messages.length, reducedMotion]);
@@ -240,8 +285,26 @@ export function ChatRoomView({
             onBack={onBack}
             language={language}
             right={
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={s.headerActions}>
                 {refreshButton}
+                {onOpenAlbum ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      language === "ko" ? "앨범 보기" : "アルバムを見る"
+                    }
+                    onPress={onOpenAlbum}
+                    style={({ pressed }) => [
+                      s.refreshBtn,
+                      pressed && s.refreshBtnPressed,
+                    ]}
+                  >
+                    <Images
+                      size={theme.size.iconSmall}
+                      color={theme.color.labelNeutral}
+                    />
+                  </Pressable>
+                ) : null}
                 {onSafetyMenu ? (
                   <Pressable
                     accessibilityRole="button"
@@ -249,9 +312,16 @@ export function ChatRoomView({
                       language === "ko" ? "안전 메뉴" : "安全メニュー"
                     }
                     onPress={onSafetyMenu}
-                    style={{ padding: 12 }}
+                    style={({ pressed }) => [
+                      s.refreshBtn,
+                      pressed && s.refreshBtnPressed,
+                    ]}
                   >
-                    <Label language={language}>⋯</Label>
+                    <DotsThreeVertical
+                      size={theme.size.iconSmall}
+                      color={theme.color.labelNeutral}
+                      weight="bold"
+                    />
                   </Pressable>
                 ) : null}
               </View>
@@ -379,6 +449,36 @@ export function ChatRoomView({
               ref={scrollRef}
               style={s.flex}
               contentContainerStyle={s.messageList}
+              onLayout={() => scheduleEnd()}
+              onContentSizeChange={() => scheduleEnd()}
+              scrollEventThrottle={16}
+              onScrollBeginDrag={() => {
+                draggingRef.current = true;
+                generationRef.current++;
+                if (frameRef.current !== null)
+                  cancelAnimationFrame(frameRef.current);
+                frameRef.current = null;
+              }}
+              onScrollEndDrag={() => {
+                draggingRef.current = false;
+              }}
+              onMomentumScrollBegin={() => {
+                draggingRef.current = true;
+              }}
+              onMomentumScrollEnd={() => {
+                draggingRef.current = false;
+              }}
+              onScroll={({ nativeEvent }) => {
+                if (draggingRef.current) {
+                  const { contentOffset, contentSize, layoutMeasurement } =
+                    nativeEvent;
+                  nearEndRef.current =
+                    contentSize.height -
+                      layoutMeasurement.height -
+                      contentOffset.y <=
+                    24;
+                }
+              }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={
                 Platform.OS === "ios" ? "interactive" : "on-drag"
@@ -657,6 +757,10 @@ const s = StyleSheet.create({
     borderBottomColor: theme.color.lineAlt,
     gap: theme.space.xs,
     backgroundColor: theme.color.surface,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   refreshBtn: {
     width: theme.size.touchMin,

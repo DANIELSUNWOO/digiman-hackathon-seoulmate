@@ -22,7 +22,7 @@ export const strings = {
   locationNotice:
     "アップロードの瞬間に1回だけ、スポットから200m以内か確認します。\n位置情報はメイトに共有されません。",
   submit: "アップロードしてチェックイン",
-  spotMissing: "この地図にないスポットです",
+  spotMissing: "この秘密の地図にないスポットです",
   alreadyVisited: "このスポットは訪問済みです",
   checking: "位置を確認しています…",
   checkingBody: "スポットから半径200m以内か、\n1回だけ確認します。",
@@ -45,14 +45,14 @@ export const strings = {
   failedTitle: "チェックインできませんでした",
   errorSubmit: "しばらくしてから、もう一度お試しください",
   errorUpload: "写真を送れませんでした。もう一度お試しください",
-  errorSpot: "この地図にないスポットです",
+  errorSpot: "この秘密の地図にないスポットです",
   errorVisited: "同じスポットのチェックインは1回だけです",
   errorInput: "写真とひとことを確認してください",
   doneTitle: "チェックインできました！",
   doneBody: (mate: string | null) =>
     `${mate ? `${mate}さん` : "メイト"}に訪問が届きました。\n位置情報は共有されません。`,
   openChat: "チャットを開く",
-  doneBack: "地図に戻る",
+  doneBack: "秘密の地図に戻る",
   progress: (visited: number, total: number) =>
     `チェックイン ${visited} / ${total}`,
   chatRemaining: (count: number) => `あと${count}か所でチャット`,

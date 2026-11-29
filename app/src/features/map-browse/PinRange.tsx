@@ -90,7 +90,7 @@ export function PinRange({
             {...responders[i].panHandlers}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={i === 0 ? "最小ピン数" : "最大ピン数"}
+            accessibilityLabel={i === 0 ? "最小スポット数" : "最大スポット数"}
             accessibilityValue={{
               min: 5,
               max: 20,

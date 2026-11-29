@@ -1,14 +1,15 @@
 import { Redirect, useRouter } from "expo-router";
 import { CaretLeft } from "phosphor-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, {
   Defs,
-  LinearGradient as SvgLinearGradient,
-  Path,
+  LinearGradient,
   Rect,
   Stop,
+  SvgXml,
 } from "react-native-svg";
-import { LogoMark } from "../src/brandAssets";
+import { BrandWordmark, LogoMark } from "../src/brandAssets";
+import { authIllustration } from "../src/authIllustration.generated";
 import { theme } from "../src/theme";
 import { useRole } from "../src/state";
 import {
@@ -22,36 +23,18 @@ import {
 import { useSession } from "../src/session";
 import { noticeMessage } from "../src/authMessages";
 
-function SeoulHeroPlaceholder() {
-  // SVG placeholder until the selected Hangang and Lotte Tower photo is connected.
+function SeoulHero() {
   return (
     <View style={s.heroWrap}>
-      <Svg
-        width="100%"
-        height={176}
-        viewBox="0 0 390 176"
-        preserveAspectRatio="xMidYMid slice"
-        accessibilityElementsHidden
-      >
+      <SvgXml xml={authIllustration} width="100%" height={250} />
+      <Svg style={s.heroFade} width="100%" height={36}>
         <Defs>
-          <SvgLinearGradient id="seoulSky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#BFD6FF" />
-            <Stop offset="62%" stopColor="#E4EEFF" />
-            <Stop offset="100%" stopColor="#FFFFFF" />
-          </SvgLinearGradient>
+          <LinearGradient id="authFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
+            <Stop offset="1" stopColor="#FFFFFF" />
+          </LinearGradient>
         </Defs>
-        <Rect x={0} y={0} width={390} height={176} fill="url(#seoulSky)" />
-        <Path
-          d="M0 132 Q95 112 190 128 T390 122 L390 176 L0 176 Z"
-          fill="#DDE9FF"
-        />
-        <Rect x={46} y={96} width={22} height={46} rx={3} fill="#C6DAFF" />
-        <Rect x={76} y={84} width={28} height={58} rx={3} fill="#B8D0FF" />
-        <Path d="M188 32 L198 136 L178 136 Z" fill="#9DBBFF" />
-        <Rect x={260} y={92} width={30} height={50} rx={3} fill="#C6DAFF" />
-        <Rect x={298} y={102} width={24} height={40} rx={3} fill="#D4E3FF" />
-        <Rect x={0} y={136} width={390} height={40} fill="#F2F6FF" />
-        <Path d="M0 144 H390 V176 H0 Z" fill="#FFFFFF" opacity={0.85} />
+        <Rect width="100%" height="100%" fill="url(#authFade)" />
       </Svg>
     </View>
   );
@@ -76,7 +59,7 @@ export default function Auth() {
   return (
     <Screen contentStyle={s.content}>
       <View style={s.heroContainer}>
-        <SeoulHeroPlaceholder />
+        <SeoulHero />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ko ? "뒤로" : "戻る"}
@@ -90,10 +73,8 @@ export default function Auth() {
       <View style={s.body}>
         <View style={s.brandHeader}>
           <View style={s.logoRow}>
-            <LogoMark size={ko ? 22 : 19} variant="blue" />
-            <Label logo language={language}>
-              {ko ? "서울메이트" : "ソウルメイト"}
-            </Label>
+            <LogoMark size={36} variant="blue" />
+            <BrandWordmark language={language} size={26} />
           </View>
           <Label variant="desc" tone="desc" language={language}>
             {ko
@@ -164,6 +145,20 @@ export default function Auth() {
               onPress={() => router.push("/dev/map")}
             />
           )}
+          <Text
+            style={[
+              s.termsNotice,
+              {
+                fontFamily: ko
+                  ? "NotoSansKR_400Regular"
+                  : "NotoSansJP_400Regular",
+              },
+            ]}
+          >
+            {ko
+              ? "계속하면 이용약관 및 개인정보처리방침에\n동의하게 됩니다."
+              : "続けることで利用規約とプライバシーポリシーに\n同意したものとみなされます。"}
+          </Text>
         </ScreenFooter>
       </View>
     </Screen>
@@ -182,6 +177,7 @@ const s = StyleSheet.create({
   heroWrap: {
     overflow: "hidden",
   },
+  heroFade: { position: "absolute", bottom: 0, left: 0 },
   backButton: {
     position: "absolute",
     top: theme.space.sm,
@@ -195,7 +191,7 @@ const s = StyleSheet.create({
   },
   body: {
     flex: 1,
-    paddingTop: theme.space.lg,
+    paddingTop: 0,
     gap: theme.space.group,
   },
   brandHeader: {
@@ -204,12 +200,19 @@ const s = StyleSheet.create({
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   noticeSection: {
     gap: theme.space.sm,
   },
   socialGroup: {
     gap: theme.space.sm,
+  },
+  termsNotice: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.color.labelAlt,
+    textAlign: "center",
+    marginTop: theme.space.xs,
   },
 });

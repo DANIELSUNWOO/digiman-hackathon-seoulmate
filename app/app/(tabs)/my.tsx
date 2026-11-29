@@ -1,20 +1,36 @@
 import { useRouter, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
 import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import {
+  Bell,
+  CalendarBlank,
   CaretRight,
   ChatCircle,
   Gear,
   GenderFemale,
   GenderMale,
   IdentificationCard,
+  Images,
+  MapPin,
   MapTrifold,
+  Translate,
 } from "phosphor-react-native";
 import { useSession } from "../../src/session";
+import { formatJoinedAt } from "../../src/features/my-page/joinedAt";
 import { chatIdentityFromFlow } from "../../src/features/chat/identity";
+import { useMyEditValues } from "../../src/features/my-page/useMyEditValues";
+import { useMyAlbumPreviews } from "../../src/features/my-page/useMyAlbumPreviews";
 import { createStatsApi, type Stats } from "../../src/features/my-page/stats";
 import { createChatApi } from "../../src/features/chat/api";
 import { displayText, type Match } from "../../src/features/chat/model";
+import { OSHI } from "../../src/features/tags/model";
 import { getMe, type Me } from "../../src/users";
 import {
   Button,
@@ -24,13 +40,45 @@ import {
   Screen,
   useFontFamily,
 } from "../../src/ui";
+import { FlagJpIllustration, FlagKrIllustration } from "../../src/brandAssets";
 import { LoadingSkeleton } from "../../src/loading";
 import { theme } from "../../src/theme";
 
 const loadStats = createStatsApi();
 const matchApi = createChatApi();
+const OSHI_SET = new Set<string>(OSHI);
 
-export default function My() {
+export type MyAlbumPreviewItem = {
+  albumId: number;
+  matchId: number;
+  title: string | null;
+  coverUrl: string | null;
+  dateLabel?: string | null;
+  spotCount?: number | null;
+  createdAt?: string | null;
+};
+
+export type MyProps = {
+  albumPreviews?: readonly MyAlbumPreviewItem[];
+  onSelectAlbum?: (item: MyAlbumPreviewItem) => void;
+  onPressAlbumsHeader?: () => void;
+  joinedAtLabel?: string | null;
+  matchingSummary?: string | null;
+  tripSummary?: string | null;
+  onOpenNotifications?: () => void;
+  onLogout?: () => void;
+};
+
+export default function My({
+  albumPreviews,
+  onSelectAlbum,
+  onPressAlbumsHeader,
+  joinedAtLabel,
+  matchingSummary,
+  tripSummary,
+  onOpenNotifications,
+  onLogout,
+}: MyProps = {}) {
   const router = useRouter();
   const flow = useSession();
   const identity = chatIdentityFromFlow(flow);
@@ -42,6 +90,45 @@ export default function My() {
         identity.language,
       ])
     : "";
+  const guard = useRef({
+    scope,
+    generation: 0,
+    active: false,
+    loggingOut: false,
+  });
+  if (guard.current.scope !== scope) {
+    guard.current = {
+      scope,
+      generation: guard.current.generation + 1,
+      active: false,
+      loggingOut: false,
+    };
+  }
+  const [, renderGuard] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      guard.current.active = true;
+      guard.current.generation++;
+      renderGuard((n) => n + 1);
+      return () => {
+        guard.current.active = false;
+        guard.current.generation++;
+      };
+    }, [scope]),
+  );
+  const guardGeneration = guard.current.generation;
+  const editValues = useMyEditValues({
+    account: identity?.accountId,
+    token: identity?.token,
+    role:
+      identity?.role === "traveler"
+        ? "TRAVELER"
+        : identity?.role === "mate"
+          ? "MATE"
+          : null,
+    enabled: matchingSummary === undefined || tripSummary === undefined,
+  });
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     scope: string;
     stats: Stats | null;
@@ -58,6 +145,20 @@ export default function My() {
     me: Me | null;
     error: boolean;
   } | null>(null);
+
+  const previews = useMyAlbumPreviews({
+    account: identity?.accountId,
+    token: identity?.token,
+    role:
+      identity?.role === "traveler"
+        ? "TRAVELER"
+        : identity?.role === "mate"
+          ? "MATE"
+          : null,
+    matches: history?.scope === scope && !history.error ? history.rows : null,
+    language: identity?.language,
+    enabled: albumPreviews === undefined,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -148,7 +249,7 @@ export default function My() {
               unit: ko ? "명" : "人",
             },
             {
-              label: ko ? "공개 지도" : "公開マップ",
+              label: ko ? "공개 지도" : "公開中の秘密の地図",
               value: stats.completedMaps,
               unit: ko ? "개" : "件",
             },
@@ -170,6 +271,79 @@ export default function My() {
           : "女性"
         : null;
   const verified = me.verifyStatus === "VERIFIED";
+  const allTags = me.tags ?? [];
+  const generalTags = allTags.filter((tag) => !OSHI_SET.has(tag.category));
+  const oshiTags = allTags.filter((tag) => OSHI_SET.has(tag.category));
+  const tagJoiner = ko ? ", " : "・";
+  const hasLoadedTags = me.tags !== undefined;
+  const generalSummary = generalTags.length
+    ? generalTags.map((tag) => tag.name).join(tagJoiner)
+    : hasLoadedTags
+      ? ko
+        ? "선택한 취향이 없습니다"
+        : "選択した好みはありません"
+      : ko
+        ? "취향 정보를 확인할 수 없습니다"
+        : "好みの情報を確認できません";
+  const oshiSummary = oshiTags.length
+    ? oshiTags.map((tag) => tag.name).join(tagJoiner)
+    : hasLoadedTags
+      ? ko
+        ? "선택한 최애가 없습니다"
+        : "未設定"
+      : ko
+        ? "최애 정보를 확인할 수 없습니다"
+        : "推し情報を確認できません";
+  const visibleAlbumPreviews: readonly MyAlbumPreviewItem[] =
+    albumPreviews ?? previews;
+  const fieldText = (status: string) =>
+    status === "loading"
+      ? ko
+        ? "불러오는 중입니다"
+        : "読み込み中です"
+      : status === "error"
+        ? ko
+          ? "불러오지 못했습니다"
+          : "読み込めませんでした"
+        : ko
+          ? "설정된 정보가 없습니다"
+          : "設定されていません";
+  const pref = editValues.preference;
+  const trip = editValues.trip;
+  const genderLabels = ko
+    ? { ANY: "무관", SAME: "동성", MALE: "남성", FEMALE: "여성" }
+    : { ANY: "指定なし", SAME: "同性", MALE: "男性", FEMALE: "女性" };
+  const matchingText =
+    pref.status === "ready" && pref.data
+      ? `${pref.data.ageGroups.map((age) => `${age}${ko ? "대" : "代"}`).join(", ")} / ${genderLabels[pref.data.genderPref]}`
+      : fieldText(pref.status);
+  const tripText =
+    trip.status === "ready" && trip.data
+      ? `${trip.data.startDate} ~ ${trip.data.endDate}`
+      : fieldText(trip.status);
+  const joinedText =
+    joinedAtLabel !== undefined
+      ? joinedAtLabel?.trim() || null
+      : flow.session?.user.id === identity.accountId
+        ? formatJoinedAt(flow.session.user.created_at, identity.language)
+        : null;
+
+  const openAlbumPreview = (item: MyAlbumPreviewItem) => {
+    if (
+      !guard.current.active ||
+      guard.current.scope !== scope ||
+      guard.current.generation !== guardGeneration
+    )
+      return;
+    if (onSelectAlbum) {
+      onSelectAlbum(item);
+      return;
+    }
+    router.push({
+      pathname: "/matches/[matchId]/album",
+      params: { matchId: String(item.matchId) },
+    });
+  };
 
   return (
     <Screen
@@ -177,99 +351,100 @@ export default function My() {
       backgroundColor={theme.color.pageG}
     >
       <Text style={[styles.pageTitle, { fontFamily: boldFont }]}>
-        {ko ? "마이" : "マイ"}
+        {ko ? "마이페이지" : "マイページ"}
       </Text>
 
       <Card style={styles.sectionCard}>
         <View style={styles.profileTopRow}>
-          {me.profileImageUrl ? (
-            <Image
-              source={{ uri: me.profileImageUrl }}
-              style={styles.avatarImage}
-            />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <Text style={[styles.avatarInitial, { fontFamily: boldFont }]}>
-                {avatarInitial}
-              </Text>
+          <View style={styles.avatarWrap}>
+            {me.profileImageUrl ? (
+              <Image
+                source={{ uri: me.profileImageUrl }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={[styles.avatarInitial, { fontFamily: boldFont }]}>
+                  {avatarInitial}
+                </Text>
+              </View>
+            )}
+            <View
+              accessible
+              accessibilityLabel={countryText}
+              style={styles.avatarFlagBadge}
+            >
+              {me.country === "KR" ? (
+                <FlagKrIllustration size={14} />
+              ) : (
+                <FlagJpIllustration size={14} />
+              )}
             </View>
-          )}
+          </View>
           <View style={styles.profileInfoCol}>
-            <View style={styles.profileNameRow}>
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[styles.profileName, { fontFamily: boldFont }]}
-              >
-                {displayName}
-              </Text>
-              {me.verifyStatus ? (
-                <View
-                  style={[
-                    styles.verifyPill,
-                    verified ? styles.verifyPillDone : styles.verifyPillPending,
-                  ]}
-                >
-                  <IdentificationCard
-                    size={12}
-                    color={
-                      verified ? theme.color.positive : theme.color.labelAlt
-                    }
-                  />
-                  <Text
-                    style={[
-                      styles.verifyPillText,
-                      {
-                        fontFamily: boldFont,
-                        color: verified
-                          ? theme.color.positive
-                          : theme.color.labelAlt,
-                      },
-                    ]}
-                  >
-                    {verified
-                      ? ko
-                        ? "본인 인증 완료"
-                        : "本人認証済み"
-                      : ko
-                        ? "본인 인증 전"
-                        : "本人認証前"}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.metaLine}>
-              <Text style={[styles.metaText, { fontFamily: regularFont }]}>
-                {countryText}
-              </Text>
-              {genderText ? (
-                <>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.profileName, { fontFamily: boldFont }]}
+            >
+              {displayName}
+            </Text>
+            {(genderText || me.ageGroup !== undefined) && (
+              <View style={styles.metaLine}>
+                {genderText ? (
                   <View
-                    style={styles.genderBadge}
+                    accessible
                     accessibilityLabel={genderText}
+                    style={styles.genderIconWrap}
                   >
                     {me.gender === "MALE" ? (
-                      <GenderMale size={14} color={theme.color.brandDeep} />
+                      <GenderMale size={15} color={theme.color.brandDeep} />
                     ) : (
-                      <GenderFemale size={14} color={theme.color.like} />
+                      <GenderFemale size={15} color={theme.color.like} />
                     )}
-                    <Text
-                      style={[styles.metaText, { fontFamily: regularFont }]}
-                    >
-                      {genderText}
-                    </Text>
                   </View>
-                </>
-              ) : null}
-              {me.ageGroup !== undefined ? (
-                <>
+                ) : null}
+                {me.ageGroup !== undefined ? (
                   <Text style={[styles.metaText, { fontFamily: regularFont }]}>
                     {`${me.ageGroup}${ko ? "대" : "代"}`}
                   </Text>
-                </>
-              ) : null}
-            </View>
+                ) : null}
+              </View>
+            )}
           </View>
+          {me.verifyStatus ? (
+            <View
+              style={[
+                styles.verifyPill,
+                verified ? styles.verifyPillDone : styles.verifyPillPending,
+              ]}
+            >
+              <IdentificationCard
+                size={14}
+                color={verified ? theme.color.positive : theme.color.labelAlt}
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.verifyPillText,
+                  {
+                    fontFamily: boldFont,
+                    color: verified
+                      ? theme.color.positive
+                      : theme.color.labelAlt,
+                  },
+                ]}
+              >
+                {verified
+                  ? ko
+                    ? "인증 완료"
+                    : "認証済み"
+                  : ko
+                    ? "인증 전"
+                    : "認証前"}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {profile?.scope !== scope ? (
@@ -295,12 +470,21 @@ export default function My() {
           </View>
         ) : null}
 
+        {joinedText ? (
+          <View style={styles.trustRow}>
+            <CalendarBlank size={16} color={theme.color.labelDesc} />
+            <Text style={[styles.trustText, { fontFamily: regularFont }]}>
+              {joinedText}
+            </Text>
+          </View>
+        ) : null}
+
         <Button
           secondary
           size="small"
           language={identity.language}
           label={ko ? "프로필 수정" : "プロフィールを編集"}
-          onPress={() => router.push("/(onboarding)/profile?from=account")}
+          onPress={() => router.push("/(onboarding)/profile?from=my")}
         />
 
         <View style={styles.statsSection}>
@@ -377,6 +561,111 @@ export default function My() {
         </View>
       </Card>
 
+      {visibleAlbumPreviews.length > 0 ? (
+        <Card style={styles.albumStripCard}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              if (
+                !guard.current.active ||
+                guard.current.scope !== scope ||
+                guard.current.generation !== guardGeneration
+              )
+                return;
+              if (onPressAlbumsHeader) {
+                onPressAlbumsHeader();
+                return;
+              }
+              if (visibleAlbumPreviews[0]) {
+                openAlbumPreview(visibleAlbumPreviews[0]);
+              }
+            }}
+            style={styles.albumHeaderRow}
+          >
+            <Text style={[styles.albumHeaderTitle, { fontFamily: boldFont }]}>
+              {ko ? "앨범" : "アルバム"}
+            </Text>
+            <Text style={[styles.albumHeaderCount, { fontFamily: boldFont }]}>
+              {ko
+                ? `${visibleAlbumPreviews.length}개 표시`
+                : `${visibleAlbumPreviews.length}件表示`}
+            </Text>
+            <CaretRight size={16} color={theme.color.labelAssist} />
+          </Pressable>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.albumScrollContent}
+          >
+            {visibleAlbumPreviews.map((album) => {
+              const albumTitle =
+                album.title?.trim() || (ko ? "여행 앨범" : "旅行アルバム");
+              return (
+                <Pressable
+                  key={`${album.matchId}-${album.albumId}`}
+                  accessibilityRole="button"
+                  onPress={() => openAlbumPreview(album)}
+                  style={styles.albumTile}
+                >
+                  <View style={styles.albumThumbBox}>
+                    {album.coverUrl ? (
+                      <Image
+                        source={{ uri: album.coverUrl }}
+                        style={styles.albumThumbImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.albumThumbFallback}>
+                        <Images size={28} color={theme.color.brand} />
+                      </View>
+                    )}
+                    {typeof album.spotCount === "number" ? (
+                      <View style={styles.albumSpotBadge}>
+                        <MapPin
+                          size={12}
+                          color={theme.color.surface}
+                          weight="fill"
+                        />
+                        <Text
+                          style={[
+                            styles.albumSpotBadgeText,
+                            { fontFamily: boldFont },
+                          ]}
+                        >
+                          {String(album.spotCount)}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={[
+                      styles.albumTileTitle,
+                      { fontFamily: semiboldFont },
+                    ]}
+                  >
+                    {albumTitle}
+                  </Text>
+                  {album.dateLabel ? (
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      style={[
+                        styles.albumTileMeta,
+                        { fontFamily: regularFont },
+                      ]}
+                    >
+                      {album.dateLabel}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Card>
+      ) : null}
+
       <Text style={[styles.groupLabel, { fontFamily: semiboldFont }]}>
         {ko ? "나의 취향" : "わたしの好み"}
       </Text>
@@ -387,27 +676,45 @@ export default function My() {
               {ko ? "취향" : "旅の好み"}
             </Text>
             <Text
-              numberOfLines={3}
+              numberOfLines={2}
+              ellipsizeMode="tail"
               style={[styles.prefDesc, { fontFamily: regularFont }]}
             >
-              {me.tags?.length
-                ? me.tags.map((tag) => tag.name).join(", ")
-                : me.tags
-                  ? ko
-                    ? "선택한 취향이 없습니다"
-                    : "選択した好みはありません"
-                  : ko
-                    ? "취향 정보를 확인할 수 없습니다"
-                    : "好みの情報を確認できません"}
+              {generalSummary}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push("/(onboarding)/tags?from=account")}
+            onPress={() => router.push("/(onboarding)/tags?from=my")}
             style={styles.inlineEditBtn}
           >
             <Text style={[styles.inlineEditText, { fontFamily: semiboldFont }]}>
-              {ko ? "취향 수정" : "好みを編集"}
+              {ko ? "수정" : "修正"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.rowDivider} />
+        <View style={styles.prefRow}>
+          <View style={styles.prefTextCol}>
+            <Text style={[styles.prefTitle, { fontFamily: semiboldFont }]}>
+              {ko ? "최애" : "推し"}
+            </Text>
+            <Text
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={[styles.prefDesc, { fontFamily: regularFont }]}
+            >
+              {oshiSummary}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(onboarding)/tags?from=my")}
+            style={styles.inlineEditBtn}
+          >
+            <Text style={[styles.inlineEditText, { fontFamily: semiboldFont }]}>
+              {ko ? "수정" : "修正"}
             </Text>
           </Pressable>
         </View>
@@ -415,29 +722,61 @@ export default function My() {
         {identity.role === "traveler" ? (
           <>
             <View style={styles.rowDivider} />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push("/(onboarding)/preferences?from=account")
-              }
-              style={styles.menuRow}
-            >
-              <Text style={[styles.menuRowText, { fontFamily: mediumFont }]}>
-                {ko ? "매칭 조건" : "マッチング条件"}
-              </Text>
-              <CaretRight size={16} color={theme.color.labelAssist} />
-            </Pressable>
+            <View style={styles.prefRow}>
+              <View style={styles.prefTextCol}>
+                <Text style={[styles.prefTitle, { fontFamily: semiboldFont }]}>
+                  {ko ? "매칭 조건" : "マッチング条件"}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.prefDesc, { fontFamily: regularFont }]}
+                >
+                  {matchingSummary !== undefined
+                    ? matchingSummary || fieldText("ready")
+                    : matchingText}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(onboarding)/preferences?from=my")}
+                style={styles.inlineEditBtn}
+              >
+                <Text
+                  style={[styles.inlineEditText, { fontFamily: semiboldFont }]}
+                >
+                  {ko ? "수정" : "修正"}
+                </Text>
+              </Pressable>
+            </View>
             <View style={styles.rowDivider} />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/(onboarding)/trip?from=account")}
-              style={styles.menuRow}
-            >
-              <Text style={[styles.menuRowText, { fontFamily: mediumFont }]}>
-                {ko ? "여행 일정" : "旅行日程"}
-              </Text>
-              <CaretRight size={16} color={theme.color.labelAssist} />
-            </Pressable>
+            <View style={styles.prefRow}>
+              <View style={styles.prefTextCol}>
+                <Text style={[styles.prefTitle, { fontFamily: semiboldFont }]}>
+                  {ko ? "여행 일정" : "旅行日程"}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  style={[styles.prefDesc, { fontFamily: regularFont }]}
+                >
+                  {tripSummary !== undefined
+                    ? tripSummary || fieldText("ready")
+                    : tripText}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(onboarding)/trip?from=my")}
+                style={styles.inlineEditBtn}
+              >
+                <Text
+                  style={[styles.inlineEditText, { fontFamily: semiboldFont }]}
+                >
+                  {ko ? "수정" : "修正"}
+                </Text>
+              </Pressable>
+            </View>
           </>
         ) : null}
       </Card>
@@ -500,7 +839,7 @@ export default function My() {
                   : displayText(item.courseMap.title, identity.language)
                 : ko
                   ? "지도 정보 없음"
-                  : "マップ情報なし";
+                  : "秘密の地図情報なし";
               const endedAlbum =
                 item.status === "COMPLETED" || item.status === "EXPIRED";
               const stateText =
@@ -608,7 +947,7 @@ export default function My() {
       </Card>
 
       <Text style={[styles.groupLabel, { fontFamily: semiboldFont }]}>
-        {ko ? "메뉴 및 계정" : "メニューとアカウント"}
+        {ko ? "앱 설정" : "アプリ設定"}
       </Text>
       <Card style={styles.listCard}>
         <Pressable
@@ -625,6 +964,24 @@ export default function My() {
         <View style={styles.rowDivider} />
         <Pressable
           accessibilityRole="button"
+          onPress={() => {
+            if (onOpenNotifications) {
+              onOpenNotifications();
+              return;
+            }
+            router.push("/notifications");
+          }}
+          style={styles.menuRow}
+        >
+          <Bell size={20} color={theme.color.grey500} />
+          <Text style={[styles.menuRowText, { fontFamily: mediumFont }]}>
+            {ko ? "알림" : "通知"}
+          </Text>
+          <CaretRight size={16} color={theme.color.labelAssist} />
+        </Pressable>
+        <View style={styles.rowDivider} />
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.navigate("/account")}
           style={styles.menuRow}
         >
@@ -634,7 +991,61 @@ export default function My() {
           </Text>
           <CaretRight size={16} color={theme.color.labelAssist} />
         </Pressable>
+        <View style={styles.rowDivider} />
+        <View style={styles.menuRow}>
+          <Translate size={20} color={theme.color.grey500} />
+          <Text style={[styles.menuRowText, { fontFamily: mediumFont }]}>
+            {ko ? "언어" : "言語"}
+          </Text>
+          <Text style={[styles.menuValueText, { fontFamily: regularFont }]}>
+            {ko ? "한국어" : "日本語"}
+          </Text>
+        </View>
       </Card>
+
+      {logoutError === JSON.stringify([scope, guardGeneration]) ? (
+        <Text style={[styles.statusHint, { fontFamily: regularFont }]}>
+          {ko ? "로그아웃하지 못했습니다" : "ログアウトできませんでした"}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          const current = guard.current;
+          if (
+            !current.active ||
+            current.scope !== scope ||
+            current.generation !== guardGeneration ||
+            current.loggingOut
+          )
+            return;
+          if (onLogout) {
+            onLogout();
+            return;
+          }
+          if (!flow.flow || flow.busy) return;
+          current.loggingOut = true;
+          setLogoutError(null);
+          void flow.flow
+            .logout()
+            .catch(() => {
+              if (
+                guard.current === current &&
+                current.active &&
+                current.generation === guardGeneration
+              )
+                setLogoutError(JSON.stringify([scope, guardGeneration]));
+            })
+            .finally(() => {
+              if (guard.current === current) current.loggingOut = false;
+            });
+        }}
+        style={styles.logoutButton}
+      >
+        <Text style={[styles.logoutText, { fontFamily: regularFont }]}>
+          {ko ? "로그아웃" : "ログアウト"}
+        </Text>
+      </Pressable>
     </Screen>
   );
 }
@@ -670,14 +1081,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
+  avatarWrap: {
+    position: "relative",
+    width: 60,
+    height: 60,
+    flexShrink: 0,
+  },
+  avatarFlagBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: theme.color.surface,
+    borderWidth: 2,
+    borderColor: theme.color.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   avatarImage: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: theme.radius.pill,
   },
   avatarFallback: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: theme.radius.pill,
     backgroundColor: theme.color.brandTint,
     alignItems: "center",
@@ -691,27 +1122,21 @@ const styles = StyleSheet.create({
   profileInfoCol: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
-  },
-  profileNameRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
+    gap: 3,
   },
   profileName: {
     fontSize: 19,
     lineHeight: 26,
     color: theme.color.labelNormal,
-    flexShrink: 1,
   },
   verifyPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderRadius: theme.radius.xs,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexShrink: 0,
   },
   verifyPillDone: {
     backgroundColor: theme.color.positiveWeak,
@@ -721,19 +1146,17 @@ const styles = StyleSheet.create({
   },
   verifyPillText: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     includeFontPadding: false,
   },
   metaLine: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
-  genderBadge: {
-    flexDirection: "row",
+  genderIconWrap: {
     alignItems: "center",
-    gap: 3,
+    justifyContent: "center",
   },
   metaText: {
     fontSize: 13,
@@ -938,5 +1361,112 @@ const styles = StyleSheet.create({
   },
   flexAction: {
     flex: 1,
+  },
+  trustRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  trustText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.color.labelNeutral,
+  },
+  albumStripCard: {
+    marginTop: 12,
+    paddingTop: 16,
+    paddingBottom: 18,
+    paddingHorizontal: 0,
+    borderRadius: theme.radius.card,
+    gap: 12,
+  },
+  albumHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: theme.space.screen,
+  },
+  albumHeaderTitle: {
+    fontSize: 17,
+    lineHeight: 24,
+    color: theme.color.labelNormal,
+  },
+  albumHeaderCount: {
+    fontSize: 17,
+    lineHeight: 24,
+    color: theme.color.brandDeep,
+    marginRight: 2,
+  },
+  albumScrollContent: {
+    paddingHorizontal: theme.space.screen,
+    gap: 10,
+  },
+  albumTile: {
+    width: 132,
+  },
+  albumThumbBox: {
+    width: 132,
+    height: 132,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: theme.color.brandTint,
+    position: "relative",
+  },
+  albumThumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  albumThumbFallback: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  albumSpotBadge: {
+    position: "absolute",
+    left: 8,
+    top: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    backgroundColor: "rgba(0,12,30,0.55)",
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  albumSpotBadgeText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: theme.color.surface,
+  },
+  albumTileTitle: {
+    marginTop: 8,
+    paddingLeft: 4,
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.color.labelNormal,
+  },
+  albumTileMeta: {
+    paddingLeft: 4,
+    fontSize: 12,
+    lineHeight: 16,
+    color: theme.color.labelDesc,
+  },
+  menuValueText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.color.labelDesc,
+  },
+  logoutButton: {
+    alignSelf: "flex-start",
+    marginTop: 20,
+    marginLeft: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
+  },
+  logoutText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: theme.color.labelDesc,
+    textDecorationLine: "underline",
   },
 });

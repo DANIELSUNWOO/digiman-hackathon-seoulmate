@@ -206,6 +206,7 @@ type RoomOptions = Identity & {
   onBack: () => void;
   api?: ChatApi;
   confirm?: Confirm;
+  onOpenAlbum?: () => void;
 };
 type RoomSnapshot = { role: ChatRole; value: RoomState };
 export function useChatRoom(options: RoomOptions): {
@@ -280,6 +281,25 @@ export function useChatRoom(options: RoomOptions): {
     snapshot.value.matchId === options.matchId &&
     snapshot.role === options.role;
   const s = valid ? snapshot.value : null;
+  const albumScope = JSON.stringify([
+    options.accountId,
+    options.token,
+    options.role,
+    options.matchId,
+  ]);
+  const albumFreshness = useRef({
+    scope: albumScope,
+    stale: null as RoomState["detail"],
+  });
+  if (albumFreshness.current.scope !== albumScope)
+    albumFreshness.current = {
+      scope: albumScope,
+      stale: snapshot?.value.detail ?? null,
+    };
+  const albumDetail =
+    s?.detail && s.detail !== albumFreshness.current.stale ? s.detail : null;
+  const latestAlbum = useRef(albumDetail);
+  latestAlbum.current = albumDetail;
   const latestRoom = useRef(s);
   latestRoom.current = s;
   const match = s?.detail ? toMatchView(s.detail, options.role) : null;
@@ -369,6 +389,22 @@ export function useChatRoom(options: RoomOptions): {
       if (s && guarded()) ref.current?.changeDraft(text);
     },
     onSend: send,
+    onOpenAlbum:
+      albumDetail &&
+      (albumDetail.status === "COMPLETED" ||
+        albumDetail.status === "EXPIRED") &&
+      albumDetail.albumId !== null &&
+      options.onOpenAlbum
+        ? () => {
+            const current = latestAlbum.current;
+            if (
+              guarded() &&
+              current === albumDetail &&
+              current.albumId !== null
+            )
+              options.onOpenAlbum?.();
+          }
+        : undefined,
   };
   const sheet: ChatOpenSheetProps = {
     language: options.language,

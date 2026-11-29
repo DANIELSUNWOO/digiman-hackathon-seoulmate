@@ -28,7 +28,14 @@ export function AlbumScreen({
   const { state, retry } = useAlbum(api, matchId);
 
   if (state.status === "ready")
-    return <AlbumView album={state.album} trip={state.trip} {...view} />;
+    return (
+      <AlbumView
+        album={state.album}
+        trip={state.trip}
+        japaneseTitle={state.japaneseTitle}
+        {...view}
+      />
+    );
   return (
     <AlbumStatus
       state={state}

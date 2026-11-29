@@ -53,6 +53,7 @@ export type ChatRoomViewProps = {
   onSafetyMenu?: () => void;
   onReportMessage?: (message: ChatMessageView) => void;
   onRequestOpenChat?: () => void;
+  onOpenAlbum?: () => void;
   language: ChatLanguage;
   state: ChatLoadState;
   match: ChatMatchView | null;

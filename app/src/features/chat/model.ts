@@ -27,6 +27,7 @@ export type Match = {
   progress: { visited: number; required: number | null; total: number } | null;
 };
 export type MatchDetail = Match & {
+  albumId: number | null;
   chat: { status: ChatStatus; canOpen: boolean };
 };
 export class InvalidChatResponse extends Error {
@@ -135,7 +136,7 @@ export function parseDetail(
     m.chatStatus === "READY" &&
     (m.status === "ON_COURSE" || m.status === "COMPLETED");
   if (chat.status !== m.chatStatus || chat.canOpen !== expected) bad();
-  return { ...m, chat };
+  return { ...m, chat, albumId: o.albumId == null ? null : id(o.albumId) };
 }
 export function parseMessage(v: unknown): ChatMessageView {
   const o = obj(v);
@@ -167,5 +168,7 @@ export function displayText(
   v: ChatLocalizedText,
   language: ChatLanguage,
 ): string {
-  return v.sourceLang === language ? v.original : (v.translated ?? v.original);
+  return v.sourceLang === language || !v.translated?.trim()
+    ? v.original
+    : v.translated;
 }

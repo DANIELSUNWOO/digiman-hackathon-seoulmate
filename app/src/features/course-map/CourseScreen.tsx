@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
+import type { Edge } from "react-native-safe-area-context";
 import {
   BookOpenText,
   CaretRight,
@@ -43,9 +44,13 @@ export type CourseScreenProps = {
   token: string;
   matchId: number;
   spotId?: number;
+  safeAreaEdges?: readonly Edge[];
   api?: CourseApi;
-  mapSlot?: (points: CourseMapPoint[]) => React.ReactNode;
-  onBack: () => void;
+  mapSlot?: (
+    points: CourseMapPoint[],
+    onPinPress: (id: number) => void,
+  ) => React.ReactNode;
+  onBack?: () => void;
   onSpot: (id: number) => void;
   onVerify: (spotId: number) => void;
   onVisits: () => void;
@@ -65,6 +70,7 @@ export function CourseScreen({
   token,
   matchId,
   spotId,
+  safeAreaEdges,
   api = defaultApi,
   mapSlot,
   onBack,
@@ -137,15 +143,21 @@ export function CourseScreen({
     spotIndex >= 0 && data ? data.course.spots[spotIndex] : undefined;
 
   return (
-    <Screen>
-      <AppBar
-        title={spotId === undefined ? "選んだ地図" : "スポット詳細"}
-        onBack={onBack}
-        language="ja"
-      />
+    <Screen safeAreaEdges={safeAreaEdges}>
+      {onBack || spotId !== undefined ? (
+        <AppBar
+          title={spotId === undefined ? "選んだ秘密の地図" : "スポット詳細"}
+          onBack={onBack}
+          language="ja"
+        />
+      ) : (
+        <Text style={[styles.tabTitle, { fontFamily: boldFont }]}>
+          選んだ秘密の地図
+        </Text>
+      )}
 
       {!data && (!current || current.loading) && (
-        <LoadingSkeleton shape="preview" label="地図を読み込み中" />
+        <LoadingSkeleton shape="preview" label="秘密の地図を読み込み中" />
       )}
 
       {current?.error && (
@@ -153,7 +165,9 @@ export function CourseScreen({
           <View style={styles.errorIconCircle}>
             <WarningCircle size={26} color={theme.color.dangerInk} />
           </View>
-          <ErrorNotice language="ja">地図を読み込めませんでした</ErrorNotice>
+          <ErrorNotice language="ja">
+            秘密の地図を読み込めませんでした
+          </ErrorNotice>
           <Button
             secondary
             size="small"
@@ -167,7 +181,7 @@ export function CourseScreen({
       {data && spotId !== undefined && !spot && (
         <Card surface="muted" style={styles.errorCard}>
           <Label language="ja" center tone="desc">
-            この地図にスポットがありません
+            この秘密の地図にスポットがありません
           </Label>
         </Card>
       )}
@@ -207,11 +221,15 @@ export function CourseScreen({
                   lng,
                   visited,
                 })),
+                (id) => {
+                  if (data.course.spots.some((spot) => spot.spotId === id))
+                    onSpot(id);
+                },
               )}
             </View>
           ) : (
             <View
-              accessibilityLabel="地図を準備中"
+              accessibilityLabel="秘密の地図を準備中"
               style={styles.mapPlaceholder}
             >
               <View style={styles.mapPlaceholderIcon}>
@@ -220,7 +238,7 @@ export function CourseScreen({
               <Text
                 style={[styles.mapPlaceholderTitle, { fontFamily: boldFont }]}
               >
-                地図を準備中です
+                秘密の地図を準備中です
               </Text>
               <Text
                 style={[styles.mapPlaceholderDesc, { fontFamily: regularFont }]}
@@ -350,7 +368,7 @@ export function CourseScreen({
                             },
                           ]}
                         >
-                          {s.visited ? "チェックイン済み" : "未訪問"}
+                          {s.visited ? "訪問済み" : "未訪問"}
                         </Text>
                       </View>
                       <CaretRight size={16} color={theme.color.labelAssist} />
@@ -443,7 +461,7 @@ export function CourseScreen({
                     },
                   ]}
                 >
-                  {spot.visited ? "チェックイン済み" : "未訪問"}
+                  {spot.visited ? "訪問済み" : "未訪問"}
                 </Text>
               </View>
             </View>
@@ -524,6 +542,12 @@ export function CourseScreen({
 }
 
 const styles = StyleSheet.create({
+  tabTitle: {
+    fontSize: theme.typography.tabTitle.fontSize,
+    lineHeight: theme.typography.tabTitle.lineHeight,
+    letterSpacing: theme.typography.tabTitle.letterSpacing,
+    color: theme.color.labelNormal,
+  },
   headerBlock: {
     gap: 6,
   },

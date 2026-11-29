@@ -26,7 +26,7 @@ import {
 } from "../../src/features/onboarding/messages";
 import {
   nextRouteAfterProfileSave,
-  parseOnboardingOrigin,
+  parseEditOrigin,
   previousOnboardingRoute,
   useOnboardingBackHandler,
   useOnboardingDismiss,
@@ -44,6 +44,7 @@ import {
   type ProfileGenderChoice,
 } from "../../src/features/onboarding/validation";
 import { useSession } from "../../src/session";
+import { defaultProfileGender } from "../../src/features/onboarding/defaultSelections";
 import { theme } from "../../src/theme";
 import {
   AppBar,
@@ -66,7 +67,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const dismiss = useOnboardingDismiss();
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const origin = parseOnboardingOrigin(from);
+  const origin = parseEditOrigin(from);
   const { session, load, busy, flow } = useSession();
   const userId = session?.user.id ?? null;
   const readyMe = load.kind === "ready" ? load.me : null;
@@ -79,7 +80,11 @@ export default function ProfileScreen() {
     initialDraft?.nickname ?? readyMe?.nickname ?? "",
   );
   const [gender, setGender] = useState<ProfileGenderChoice>(
-    initialDraft?.gender ?? readyMe?.gender ?? null,
+    !userId
+      ? null
+      : isEditMode
+        ? (readyMe?.gender ?? null)
+        : defaultProfileGender(initialDraft?.gender),
   );
   const [birthYear, setBirthYear] = useState(
     initialDraft?.birthYear ??
@@ -102,6 +107,8 @@ export default function ProfileScreen() {
 
   const latestUserRef = useRef<string | null>(userId);
   latestUserRef.current = userId;
+  const latestTokenRef = useRef(session?.access_token);
+  latestTokenRef.current = session?.access_token;
   const mountedRef = useRef(true);
   const submittingRef = useRef(false);
   const attemptRef = useRef(0);
@@ -148,7 +155,11 @@ export default function ProfileScreen() {
     if (hasProfileDraft(userId)) {
       const draft = getProfileDraft(userId);
       setNickname(draft.nickname);
-      setGender(draft.gender);
+      setGender(
+        readyMe?.onboarding.profile
+          ? (readyMe.gender ?? null)
+          : defaultProfileGender(draft.gender),
+      );
       setBirthYear(draft.birthYear);
       setBio(draft.bio);
       setLocalPhoto(draft.localPhoto);
@@ -168,7 +179,7 @@ export default function ProfileScreen() {
       return;
     }
     setNickname("");
-    setGender(null);
+    setGender(defaultProfileGender(null));
     setBirthYear("");
     setBio("");
     setLocalPhoto(null);
@@ -195,7 +206,11 @@ export default function ProfileScreen() {
     }
     if (submitting) handleCancelSubmit();
     const role = readyMe?.role ?? "TRAVELER";
-    dismiss(previousOnboardingRoute(role, "profile", origin));
+    dismiss(
+      origin === "my"
+        ? "/(tabs)/my"
+        : previousOnboardingRoute(role, "profile", origin),
+    );
   }
 
   useOnboardingBackHandler(() => {
@@ -345,6 +360,7 @@ export default function ProfileScreen() {
 
     const isAttemptActive = () =>
       isSameContext(activeId) &&
+      latestTokenRef.current === token &&
       attemptRef.current === attemptId &&
       !controller.signal.aborted;
 
@@ -422,8 +438,10 @@ export default function ProfileScreen() {
           const target =
             updated.kind === "ready"
               ? nextRouteAfterProfileSave(updated.me, origin)
-              : "/account";
-          if (target === "/account") dismiss(target);
+              : origin === "my"
+                ? "/(tabs)/my"
+                : "/account";
+          if (target === "/account" || target === "/(tabs)/my") dismiss(target);
           else router.replace(target);
           return;
         }
@@ -463,8 +481,10 @@ export default function ProfileScreen() {
         const target =
           updated.kind === "ready"
             ? nextRouteAfterProfileSave(updated.me, origin)
-            : "/account";
-        if (target === "/account") dismiss(target);
+            : origin === "my"
+              ? "/(tabs)/my"
+              : "/account";
+        if (target === "/account" || target === "/(tabs)/my") dismiss(target);
         else router.replace(target);
         return;
       }
@@ -491,13 +511,19 @@ export default function ProfileScreen() {
     if (locked || submittingRef.current || !flow || !session) return;
     const activeId = session.user.id;
     const attemptId = ++attemptRef.current;
+    const token = session.access_token;
     const expected = pendingExpectedRef.current;
     submittingRef.current = true;
     setSubmitting(true);
     setFormError("");
     try {
       await flow.refreshMember();
-      if (!isSameContext(activeId) || attemptRef.current !== attemptId) return;
+      if (
+        !isSameContext(activeId) ||
+        latestTokenRef.current !== token ||
+        attemptRef.current !== attemptId
+      )
+        return;
       const snap = flow.snapshot();
       if (snap.load.kind === "ready") {
         if (isEditMode) {
@@ -510,7 +536,8 @@ export default function ProfileScreen() {
             clearProfileDraft(activeId);
             setRefreshFailed(false);
             const target = nextRouteAfterProfileSave(snap.load.me, origin);
-            if (target === "/account") dismiss(target);
+            if (target === "/account" || target === "/(tabs)/my")
+              dismiss(target);
             else router.replace(target);
             return;
           }
@@ -520,7 +547,8 @@ export default function ProfileScreen() {
             clearProfileDraft(activeId);
             setRefreshFailed(false);
             const target = nextRouteAfterProfileSave(snap.load.me, origin);
-            if (target === "/account") dismiss(target);
+            if (target === "/account" || target === "/(tabs)/my")
+              dismiss(target);
             else router.replace(target);
             return;
           }
@@ -529,7 +557,12 @@ export default function ProfileScreen() {
       setRefreshFailed(true);
       setFormError(isEditMode ? copy.editRefreshFailed : copy.refreshFailed);
     } catch (error) {
-      if (!isSameContext(activeId) || attemptRef.current !== attemptId) return;
+      if (
+        !isSameContext(activeId) ||
+        latestTokenRef.current !== token ||
+        attemptRef.current !== attemptId
+      )
+        return;
       setRefreshFailed(true);
       setFormError(onboardingApiMessage(error, ko));
     } finally {
@@ -554,7 +587,7 @@ export default function ProfileScreen() {
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.body}>
-        {origin === "account" ? (
+        {origin === "account" || origin === "my" ? (
           <AppBar
             title={copy.editHeaderTitle}
             language={language}
@@ -824,7 +857,7 @@ export default function ProfileScreen() {
               label={
                 locked
                   ? copy.savingButton
-                  : origin === "account"
+                  : origin === "account" || origin === "my"
                     ? copy.saveButton
                     : copy.nextButton
               }
@@ -981,9 +1014,9 @@ const styles = StyleSheet.create({
   segmentTrack: {
     flexDirection: "row",
     backgroundColor: theme.color.fillNormal,
-    borderRadius: theme.radius.button,
+    borderRadius: 14,
     padding: 3,
-    gap: 3,
+    gap: 2,
   },
   segmentTrackReadonly: {
     opacity: 0.78,
@@ -991,22 +1024,28 @@ const styles = StyleSheet.create({
   segmentButton: {
     flex: 1,
     minHeight: theme.size.touchMin,
-    borderRadius: 8,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: theme.space.xs,
   },
   segmentButtonSelected: {
     backgroundColor: theme.color.surface,
-    ...theme.shadow.card,
+    shadowColor: "#001B37",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 1,
   },
   segmentButtonMuted: {
     opacity: 0.55,
   },
   segmentLabel: {
-    fontSize: theme.typography.desc.fontSize,
+    fontSize: 14,
+    lineHeight: 20,
     color: theme.color.labelAlt,
     textAlign: "center",
+    includeFontPadding: false,
   },
   segmentLabelSelected: {
     color: theme.color.labelNormal,

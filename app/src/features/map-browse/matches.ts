@@ -1,16 +1,21 @@
+import { japaneseMapTranslation } from "../translation/travelerMapText";
 import { apiRequest, ApiError } from "../../api";
 import { positiveId, type MapPreview } from "./model";
 import { createMapBrowseApi, type GetRequest } from "./api";
+import { isDate, type TripDates } from "../trip/model";
 
 export type ActiveMatch = {
   matchId: number;
   mapId: number | null;
   title: string;
   partner: string | null;
+  partnerProfileImageUrl?: string | null;
   chatStatus: "LOCKED" | "READY" | "OPEN" | null;
   visited: number | null;
   required: number | null;
   total: number | null;
+  trip?: TripDates | null;
+  lastVisitAt?: string | null;
 };
 export function parseActiveMatches(value: unknown): ActiveMatch[] {
   if (!Array.isArray(value)) throw new Error("Invalid matches response");
@@ -40,13 +45,12 @@ export function parseActiveMatches(value: unknown): ActiveMatch[] {
         ? (title as Record<string, unknown>)
         : null;
     const display =
-      typeof localized?.translated === "string" && localized.translated
-        ? localized.translated
-        : typeof localized?.original === "string"
-          ? localized.original
-          : typeof title === "string"
-            ? title
-            : "";
+      japaneseMapTranslation(localized) ??
+      (typeof localized?.original === "string"
+        ? localized.original
+        : typeof title === "string"
+          ? title
+          : "");
     const partner =
       v.partner && typeof v.partner === "object"
         ? (v.partner as Record<string, unknown>).nickname
@@ -73,11 +77,29 @@ export function parseActiveMatches(value: unknown): ActiveMatch[] {
       progress.total >= 0
         ? progress.total
         : null;
+    const trip =
+      v.trip && typeof v.trip === "object" && !Array.isArray(v.trip)
+        ? (v.trip as Record<string, unknown>)
+        : null;
+    const tripRange =
+      trip &&
+      isDate(trip.startDate) &&
+      isDate(trip.endDate) &&
+      trip.endDate >= trip.startDate
+        ? { startDate: trip.startDate, endDate: trip.endDate }
+        : null;
     return {
       matchId,
       mapId,
       title: display,
       partner: typeof partner === "string" ? partner : null,
+      partnerProfileImageUrl:
+        v.partner &&
+        typeof v.partner === "object" &&
+        typeof (v.partner as Record<string, unknown>).profileImageUrl ===
+          "string"
+          ? ((v.partner as Record<string, unknown>).profileImageUrl as string)
+          : null,
       chatStatus:
         v.chatStatus === "LOCKED" ||
         v.chatStatus === "READY" ||
@@ -87,6 +109,12 @@ export function parseActiveMatches(value: unknown): ActiveMatch[] {
       visited,
       required,
       total,
+      trip: tripRange,
+      lastVisitAt:
+        typeof v.lastVisitAt === "string" &&
+        Number.isFinite(Date.parse(v.lastVisitAt))
+          ? v.lastVisitAt
+          : null,
     };
   });
 }

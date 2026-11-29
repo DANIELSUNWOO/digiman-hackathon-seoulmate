@@ -5,6 +5,15 @@ import { nextStep, onboardingRouteFor, type Me } from "../../users";
 
 export type OnboardingOrigin = "onboarding" | "account";
 
+export type EditOrigin = OnboardingOrigin | "my";
+
+export function parseEditOrigin(
+  from: string | string[] | undefined,
+): EditOrigin | null {
+  const value = Array.isArray(from) ? from[0] : from;
+  return value === "my" ? "my" : parseOnboardingOrigin(from);
+}
+
 export type OnboardingNavStep =
   "verification" | "profile" | "tags" | "first-map" | "preferences" | "trip";
 
@@ -13,7 +22,8 @@ export type OnboardingPreviousRoute =
   | "/(onboarding)/profile?from=onboarding"
   | "/(onboarding)/tags?from=onboarding"
   | "/(onboarding)/preferences?from=onboarding"
-  | "/account";
+  | "/account"
+  | "/(tabs)/my";
 
 export function parseOnboardingOrigin(
   from: string | string[] | undefined,
@@ -27,8 +37,9 @@ export function parseOnboardingOrigin(
 export function previousOnboardingRoute(
   role: "TRAVELER" | "MATE",
   current: OnboardingNavStep,
-  origin: OnboardingOrigin | null,
+  origin: EditOrigin | null,
 ): OnboardingPreviousRoute {
+  if (origin === "my") return "/(tabs)/my";
   if (origin === "account") return "/account";
   if (role === "TRAVELER") {
     if (current === "trip") return "/(onboarding)/preferences?from=onboarding";
@@ -45,8 +56,9 @@ export function previousOnboardingRoute(
 
 export function nextRouteAfterProfileSave(
   me: Me,
-  origin: OnboardingOrigin | null,
+  origin: EditOrigin | null,
 ): string {
+  if (origin === "my") return "/(tabs)/my";
   if (origin === "account") return "/account";
   if (origin === "onboarding") return "/(onboarding)/tags?from=onboarding";
   const next = nextStep(me);
@@ -56,8 +68,9 @@ export function nextRouteAfterProfileSave(
 
 export function nextRouteAfterTagsSave(
   fresh: Me,
-  options: { origin: OnboardingOrigin | null; hadTagsBefore: boolean },
+  options: { origin: EditOrigin | null; hadTagsBefore: boolean },
 ): string {
+  if (options.origin === "my") return "/(tabs)/my";
   if (options.origin === "account") return "/account";
   if (
     fresh.role === "MATE" &&

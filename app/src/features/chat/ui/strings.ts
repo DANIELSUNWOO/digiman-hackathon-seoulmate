@@ -193,7 +193,7 @@ export const chatStrings: Record<ChatLanguage, ChatStringSet> = {
   },
   ja: {
     fallbackPartner: "チャット相手",
-    fallbackMap: "地図情報なし",
+    fallbackMap: "秘密の地図情報なし",
     refresh: "更新",
     retry: "再試行",
     close: "閉じる",

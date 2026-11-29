@@ -252,15 +252,23 @@ export function TripScreen(props: TripScreenProps) {
   }
   const locked = status !== "ready";
   return (
-    <Screen>
-      <AppBar language="ja" onBack={back} />
-      <ProgressTracker steps={steps} currentIndex={4} language="ja" />
-      <Label title language="ja">
-        いつソウルに来ますか？
-      </Label>
-      <Label tone="desc" language="ja">
-        出発日と帰国日を順番にタップしてください。
-      </Label>
+    <Screen contentStyle={s.content}>
+      <AppBar
+        title={origin === "onboarding" ? undefined : "旅行日程を編集"}
+        language="ja"
+        onBack={back}
+      />
+      {origin === "onboarding" && (
+        <ProgressTracker steps={steps} currentIndex={4} language="ja" />
+      )}
+      <View style={s.headingBlock}>
+        <Label title language="ja">
+          いつソウルに来ますか？
+        </Label>
+        <Label tone="desc" language="ja">
+          出発日と帰国日を順番にタップしてください。
+        </Label>
+      </View>
       {status === "loading" ? (
         <LoadingSkeleton shape="calendar" label="日程を読み込み中" />
       ) : status === "error" ? (
@@ -395,10 +403,11 @@ export function TripScreen(props: TripScreenProps) {
             })}
           </View>
           {nightsBetween(selection.startDate, selection.endDate) !== null ? (
-            <Label center variant="caption" tone="desc" language="ja">
-              {nightsBetween(selection.startDate, selection.endDate)}泊
-              {nightsBetween(selection.startDate, selection.endDate)! + 1}日
-            </Label>
+            <View style={s.durationPill}>
+              <Text style={s.durationText}>
+                {`${nightsBetween(selection.startDate, selection.endDate)}泊${nightsBetween(selection.startDate, selection.endDate)! + 1}日`}
+              </Text>
+            </View>
           ) : null}
           {message ? (
             <>
@@ -436,24 +445,33 @@ export function TripScreen(props: TripScreenProps) {
   );
 }
 const s = StyleSheet.create({
+  content: { gap: t.space.md },
+  headingBlock: { gap: t.space.xs },
   row: { flexDirection: "row", gap: 8 },
   card: {
     flex: 1,
+    backgroundColor: t.color.surface,
     borderWidth: 1,
     borderColor: t.color.lineNormal,
     borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 2,
   },
-  activeCard: { borderColor: t.color.brandDeep },
+  activeCard: {
+    borderColor: t.color.brandDeep,
+    borderWidth: 1.5,
+    backgroundColor: t.color.brandTint,
+  },
   chip: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: t.color.surface,
     borderWidth: 1,
-    borderColor: t.color.chipLine,
+    borderColor: t.color.lineNormal,
     borderRadius: 999,
-    minHeight: 40,
+    minHeight: 38,
   },
   chipActive: {
     backgroundColor: t.color.brandDeep,
@@ -463,6 +481,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    paddingTop: t.space.xs,
   },
   navButton: {
     width: 44,
@@ -493,4 +512,16 @@ const s = StyleSheet.create({
   },
   past: { color: t.color.labelDisable },
   selectedText: { color: t.color.surface, fontFamily: "NotoSansJP_700Bold" },
+  durationPill: {
+    alignSelf: "center",
+    backgroundColor: t.color.brandTint,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  durationText: {
+    fontFamily: "NotoSansJP_700Bold",
+    fontSize: 13,
+    color: t.color.brandInk2,
+  },
 });

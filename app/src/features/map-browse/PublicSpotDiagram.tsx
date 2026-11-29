@@ -35,7 +35,7 @@ export function PublicSpotDiagram({ spots }: { spots: PreviewSpot[] }) {
         padding: 12,
       }}
     >
-      <Label tone="desc">公開スポットの位置関係（地図背景なし）</Label>
+      <Label tone="desc">公開スポットの位置関係</Label>
       <Svg viewBox="0 0 300 160" height={160} width="100%">
         {points.map(({ spot, index, x, y }) => (
           <React.Fragment key={spot.spotId}>

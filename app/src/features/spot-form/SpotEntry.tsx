@@ -1,7 +1,7 @@
 // 스팟 한 곳 추가: 장소 검색(M-12a) → 확인 시트(M-12b) → 스팟 정보(M-13) → 저장.
 import { useEffect, useState, type ReactElement } from "react";
 import { BackHandler, Platform } from "react-native";
-import type { MapSpot } from "../mate-home";
+import { spotMarkers, type MapSpot } from "../mate-home";
 import type { PickPhoto } from "../photo-upload";
 import type { PlaceSearchApi } from "../place-search";
 import { SpotLocationScreen, type SpotLocation } from "../spot-location";
@@ -59,6 +59,7 @@ export function SpotEntry({
       <SpotLocationScreen
         api={placeApi}
         isAdded={(place) => isRegistered(place, spots)}
+        registered={spotMarkers(spots)}
         onBack={onExit}
         onPicked={setLocation}
       />

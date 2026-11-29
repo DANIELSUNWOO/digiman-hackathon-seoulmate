@@ -1,20 +1,24 @@
 // M-12 스팟 추가: 검색으로 가는 버튼, 등록한 스팟, 공개 스팟 고르기.
 import { MagnifyingGlass } from "phosphor-react-native";
 import type { ReactElement } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "../../theme";
 import { AppBar, Button, Screen, useFontFamily } from "../../ui";
+import { AppMapView } from "../app-map";
 import {
   LoadError,
   Loading,
   MAP_MIN_SPOTS,
   MAP_PREVIEW_SPOTS,
   PageFooter,
+  spotMarkers,
   type useMapWithLock,
 } from "../mate-home";
 import type { SpotFormApi } from "./api";
 import { SpotHubList } from "./SpotHubList";
 import { strings } from "./strings";
+
+const HUB_MAP_HEIGHT = 280;
 
 export interface SpotHubProps {
   api: SpotFormApi;
@@ -41,13 +45,19 @@ export function SpotHub({
       <AppBar title={strings.hubTitle} language="ko" onBack={onBack} />
       {/* 불러오지 못해도 스팟은 추가할 수 있다. */}
       <SearchEntry onPress={onSearch} />
-      {/* 지도는 MapView(Q-02)가 생기면 여기에 붙인다. */}
       {state.status === "loading" && <Loading shape="rows" />}
       {state.status === "error" && (
         <LoadError error={state.error} onRetry={retry} />
       )}
       {state.status === "ready" && (
         <>
+          <View style={styles.map}>
+            <AppMapView
+              language="ko"
+              height={HUB_MAP_HEIGHT}
+              markers={spotMarkers(state.data.map.spots)}
+            />
+          </View>
           <SpotHubList
             api={api}
             spots={state.data.map.spots}
@@ -109,13 +119,14 @@ function PreviewsButton({ count, onPress }: PreviewsButtonProps): ReactElement {
 
 const styles = StyleSheet.create({
   content: { gap: 0, paddingTop: 0 },
+  map: { marginBottom: theme.space.group },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.space.sm,
     minHeight: theme.size.touchMin,
     marginTop: theme.space.sm,
-    marginBottom: theme.space.lg,
+    marginBottom: theme.space.md,
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.buttonSmall,
     backgroundColor: theme.color.surface2,

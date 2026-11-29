@@ -3,11 +3,13 @@ import { Fragment, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import { theme } from "../../theme";
 import { AppBar, Button, ErrorNotice, Label, Notice, Screen } from "../../ui";
+import { AppMapView } from "../app-map";
 import { mateHomeApi, type MateHomeApi } from "./api";
 import { LoadError, Loading } from "./LoadStatus";
 import { MAP_PREVIEW_SPOTS } from "./model";
 import { PageFooter } from "./PageFooter";
 import { PreviewOption } from "./PreviewOption";
+import { spotMarkers } from "./spotMarkers";
 import { strings } from "./strings";
 import type { MapSpot } from "./types";
 import { useMapWithLock } from "./useMapWithLock";
@@ -85,6 +87,9 @@ function Selection({
           {strings.previewsGuide}
         </Label>
       </View>
+      <View style={styles.map}>
+        <AppMapView language="ko" markers={spotMarkers(spots)} />
+      </View>
       {spots.map((spot) => {
         const chosen = selected.includes(spot.spotId);
         return (
@@ -125,5 +130,6 @@ function Selection({
 
 const styles = StyleSheet.create({
   content: { gap: 0, paddingTop: 0 },
-  guide: { marginTop: theme.space.sm, marginBottom: theme.space.sm },
+  guide: { marginTop: theme.space.sm, marginBottom: theme.space.md },
+  map: { marginBottom: theme.space.md },
 });
